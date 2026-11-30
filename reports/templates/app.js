@@ -4,7 +4,6 @@
 
 const DATA = JSON.parse(document.getElementById('report-data').textContent);
 Chart.register(ChartDataLabels);
-if (typeof ChartMatrix !== 'undefined') Chart.register(ChartMatrix);
 
 const charts = new Map();
 const dark = () => matchMedia('(prefers-color-scheme: dark)').matches;
@@ -35,59 +34,57 @@ const baseScales = (t) => ({
   },
 });
 
-function heatmap(canvas, stage, key) {
-  const cells = DATA.heat?.[key]?.[stage] || [];
-  const encoders = DATA.encoders || [];
-  const order = DATA.order || [];
+function overviewChart(canvas) {
+  const rows = DATA.overview || [];
   const t = theme();
-  const strong = dark() ? '#0b0e12' : '#ffffff';
+  const labelColor = t.muted;
+  const value = {
+    anchor: 'end', align: 'top', offset: 2, color: labelColor,
+    font: { family: 'IBM Plex Mono', size: 9 },
+    formatter: (v) => (typeof v === 'number' ? v.toFixed(2) : ''),
+  };
   return new Chart(canvas, {
-    type: 'matrix',
+    type: 'bar',
     data: {
-      datasets: [{
-        label: stage,
-        data: cells,
-        backgroundColor: (ctx) => {
-          const v = ctx.raw ? ctx.raw.v : null;
-          return typeof v === 'number' ? rgba(t.a, 0.06 + 0.74 * (v / 100)) : 'transparent';
+      labels: rows.map((r) => [r.short || r.encoder, `acc@${r.metric}`]),
+      datasets: [
+        {
+          label: 'Baseline', data: rows.map((r) => r.baseline),
+          backgroundColor: t.a, borderRadius: 3, borderSkipped: false, maxBarThickness: 22,
+          datalabels: value,
         },
-        width: ({ chart }) => ((chart.chartArea?.width || 0) / Math.max(1, encoders.length)) - 4,
-        height: ({ chart }) => ((chart.chartArea?.height || 0) / Math.max(1, order.length)) - 3,
-      }],
+        {
+          label: 'GRF tốt nhất', data: rows.map((r) => r.grf),
+          backgroundColor: t.b, borderRadius: 3, borderSkipped: false, maxBarThickness: 22,
+          datalabels: value,
+        },
+      ],
     },
     options: {
       animation: false, responsive: true, maintainAspectRatio: false,
-      layout: { padding: 2 },
+      layout: { padding: { top: 18 } },
       scales: {
         x: {
-          type: 'category', labels: encoders, offset: true, grid: { display: false },
-          ticks: {
-            color: t.muted, autoSkip: false, font: { family: 'IBM Plex Sans', size: 10 },
-            callback: (value) => {
-              const name = encoders[value] ?? value;
-              return (DATA.short && DATA.short[name]) || name;
-            },
-          },
+          grid: { display: false },
+          ticks: { color: t.muted, autoSkip: false, maxRotation: 0,
+                   font: { family: 'IBM Plex Sans', size: 10 } },
         },
         y: {
-          type: 'category', labels: order, offset: true, reverse: false, grid: { display: false },
-          ticks: { color: t.muted, font: { family: 'IBM Plex Mono', size: 9.5 } },
+          min: 0, max: 100,
+          grid: { color: t.line },
+          ticks: { color: t.muted, font: { family: 'IBM Plex Mono', size: 10 } },
         },
       },
       plugins: {
-        legend: { display: false },
-        datalabels: {
-          color: (ctx) => {
-            const row = ctx.dataset.data[ctx.dataIndex];
-            return row && row.v > 60 ? strong : t.ink;
-          },
-          font: { family: 'IBM Plex Mono', size: 9.5 },
-          formatter: (v) => (typeof v.v === 'number' ? v.v.toFixed(2) : ''),
-        },
+        legend: { labels: { color: t.muted, boxWidth: 10, font: { size: 11 } } },
+        datalabels: {},
         tooltip: {
           callbacks: {
-            title: (items) => items[0]?.raw?.y || '',
-            label: (item) => `${item.raw.x}: ${item.raw.v.toFixed(2)}`,
+            label: (item) => {
+              const row = rows[item.dataIndex] || {};
+              const who = item.dataset.label === 'GRF tốt nhất' && row.scenario ? ` (${row.scenario})` : '';
+              return `${item.dataset.label}${who}: ${item.parsed.y.toFixed(2)}`;
+            },
           },
         },
       },
@@ -138,8 +135,7 @@ function scenarioChart(canvas, encoderKey, metricKey) {
 }
 
 function factoryFor(id) {
-  const heat = id.match(/^hm-(retrieval|e2e)-([15])$/);
-  if (heat) return (c) => heatmap(c, heat[1], heat[2]);
+  if (id === 'ov') return (c) => overviewChart(c);
   const match = id.match(/^sc-(.+)-([15])$/);
   return match ? (c) => scenarioChart(c, match[1], match[2]) : null;
 }

@@ -9,7 +9,7 @@
 {% macro baseline_table(rows) %}
 <table class="results">
   <caption>Baseline — truy xuất và end-to-end</caption>
-  {{ head_row([("Label",""),("n","num"),("R@1","num"),("R@5","num"),("E2E@1","num"),("E2E@5","num")]) }}
+  {{ head_row([("Label",""),("n","num"),("acc@1","num"),("acc@5","num"),("E2E acc@1","num"),("E2E acc@5","num")]) }}
   <tbody>
   {% for r in rows %}
     <tr>
@@ -25,7 +25,7 @@
 {% macro grf_table(rows) %}
 <table class="results">
   <caption>GRF — từng kịch bản</caption>
-  {{ head_row([("Scenario","scenario"),("n","num"),("R@1","num"),("R@5","num"),("E2E@1","num"),("E2E@5","num"),("fail","num")]) }}
+  {{ head_row([("Scenario","scenario"),("n","num"),("acc@1","num"),("acc@5","num"),("E2E acc@1","num"),("E2E acc@5","num"),("fail","num")]) }}
   <tbody>
   {% for r in rows %}
     <tr>
@@ -68,7 +68,6 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@500;600&display=swap">
 <link rel="stylesheet" href="style.css?v={{ style_version }}">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" integrity="sha384-JUh163oCRItcbPme8pYnROHQMC6fNKTBWtRG3I3I0erJkzNgL7uxKlNwcrcFKeqF" crossorigin="anonymous"></script>
-<script src="https://cdn.jsdelivr.net/npm/chartjs-chart-matrix@2.0.1/dist/chartjs-chart-matrix.min.js" integrity="sha384-a7esWkFf+Il6h/+W+5aJjvkI7IVLbCVGkyH9OiFy3Jf0Rdn2cEyIymqq/hBdXsvj" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js" integrity="sha384-y49Zu59jZHJL/PLKgZPv3k2WI9c0Yp3pWB76V8OBVCb0QBKS8l4Ff3YslzHVX76Y" crossorigin="anonymous"></script>
 <script id="report-data" type="application/json">{{ chart_data | tojson }}</script>
 <script src="app.js?v={{ app_version }}" defer></script>
@@ -89,19 +88,10 @@
 </nav>
 
 <section class="panel" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
-  <div class="seg" role="group" aria-label="Chỉ số">
-    <button class="on" data-metric="1">acc@1</button>
-    <button data-metric="5">acc@5</button>
-  </div>
-  <p class="legend-static"><span class="muted">Ô càng đậm, giá trị càng cao. Hàng “baseline” là mốc so sánh; mọi kịch bản GRF đều hiện, không lọc bớt.</span></p>
-  {% for stage in stages %}
-  {% for m in metrics %}
-  <figure class="chart" data-metric="{{ m.key }}"{% if m.key != '1' %} hidden{% endif %}>
-    <figcaption>{{ stage.label }} — {{ m.label }} theo từng kịch bản × encoder.</figcaption>
-    <div class="canvas-wrap tall"><canvas id="hm-{{ stage.key }}-{{ m.key }}" role="img" aria-label="{{ stage.label }}, {{ m.label }}"></canvas></div>
+  <figure class="chart">
+    <figcaption>Baseline so với GRF tốt nhất; mỗi encoder hai nhóm acc@1 và acc@5, chung trục 0–100.</figcaption>
+    <div class="canvas-wrap tall"><canvas id="ov" role="img" aria-label="Baseline và GRF tốt nhất theo encoder, acc@1 và acc@5"></canvas></div>
   </figure>
-  {% endfor %}
-  {% endfor %}
   <details class="tables">
     <summary>Bảng baseline theo encoder</summary>
     {{ summary_table(summary, tops) }}
@@ -134,7 +124,7 @@
 </section>
 {% endfor %}
 
-<footer>Mọi biểu đồ bắt đầu từ 0 và dùng chung một trục 0–100. Bảng số liệu đầy đủ nằm trong mục mở rộng; trong bảng so sánh, giá trị tốt nhất mỗi cột được gạch chân.</footer>
+<footer>Trục chung 0–100. Bảng số liệu đầy đủ ở mục mở rộng.</footer>
 </main>
 <div class="tooltip" id="tip" role="status" aria-live="polite"></div>
 </body>

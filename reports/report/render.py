@@ -73,28 +73,24 @@ def build_context(baseline: dict, grf: dict) -> dict:
     metrics = [{"key": key, "label": label, "field": field}
                for field, key, label in METRICS]
 
-    heat: dict[str, dict[str, list[dict]]] = {key: {} for _field, key, _label in METRICS}
-    for field, key, _label in METRICS:
-        for stage, _stage_label in STAGES:
-            cells = []
-            for name in encoders:
-                base = baseline["encoders"].get(name)
-                entry = grf["encoders"].get(name)
-                if base is not None:
-                    source = base["retrieval"] if stage == "retrieval"                         else next(iter(base["e2e"].values()))
-                    value = source.get(field)
-                    if isinstance(value, (int, float)):
-                        cells.append({"x": name, "y": "baseline", "v": value})
-                if entry is None:
-                    continue
-                source = entry.get("retrieval", {}) if stage == "retrieval"                     else e2e_by_scenario(entry)
-                for scenario in SCENARIO_ORDER:
-                    item = source.get(scenario)
-                    value = item.get(field) if item else None
-                    if isinstance(value, (int, float)):
-                        cells.append({"x": name, "y": scenario, "v": value})
-            heat[key][stage] = cells
-
+    overview_rows = []
+    for name in encoders:
+        base = baseline["encoders"].get(name)
+        if base is None:
+            continue
+        short = SHORT_NAMES.get(name, name)
+        base_e2e = next(iter(base["e2e"].values()))
+        for field, key, label in METRICS:
+            scenario, item = best_scenario(grf["encoders"].get(name, {}), field)
+            overview_rows.append({
+                "label": f"{short} · acc@{key}",
+                "metric": key,
+                "encoder": name,
+                "short": short,
+                "scenario": scenario or "",
+                "baseline": base_e2e.get(field),
+                "grf": item.get(field) if item else None,
+            })
     panels = []
     for name in encoders:
         base = baseline["encoders"].get(name)
@@ -142,9 +138,7 @@ def build_context(baseline: dict, grf: dict) -> dict:
         "n": primary_n(baseline) or "—",
         "encoders": encoders,
         "metrics": metrics,
-        "heat": heat,
-        "stages": [{"key": key, "label": label} for key, label in STAGES],
-        "scenario_order": ("baseline",) + SCENARIO_ORDER,
+        "overview_rows": overview_rows,
         "panels": panels,
         "tabs": [{"key": slug(name), "name": name} for name in encoders],
         "summary": summary,
@@ -152,11 +146,8 @@ def build_context(baseline: dict, grf: dict) -> dict:
         "style_version": digest("style.css"),
         "app_version": digest("app.js"),
         "chart_data": {
-            "heat": heat,
+            "overview": overview_rows,
             "scenarios": {p["key"]: p["scenarios"] for p in panels if p["scenarios"]},
-            "encoders": encoders,
-            "short": {name: SHORT_NAMES.get(name, name) for name in encoders},
-            "order": ["baseline"] + list(SCENARIO_ORDER),
         },
     }
 
