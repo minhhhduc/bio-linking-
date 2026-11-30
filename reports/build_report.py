@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import hashlib
 import html
 import json
 import re
@@ -274,6 +275,12 @@ def build_panels(baseline: dict, grf: dict, encoders: list[str]) -> str:
     return "".join(panels)
 
 
+def _digest(name: str) -> str:
+    """Content hash so a deploy never serves a cached older stylesheet."""
+    data = (TEMPLATES / name).read_bytes()
+    return hashlib.sha256(data).hexdigest()[:10]
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", default="reports/_site", help="output directory")
@@ -295,6 +302,8 @@ def main() -> None:
 
     page = (
         (TEMPLATES / "index.html").read_text(encoding="utf-8")
+        .replace("href=\"style.css\"", f'href="style.css?v={_digest("style.css")}"')
+        .replace("src=\"app.js\"", f'src="app.js?v={_digest("app.js")}"')
         .replace("__TABS__", tabs(encoders))
         .replace("__PANELS__", build_panels(baseline, grf, encoders))
         .replace("__GENERATED__", generated)
