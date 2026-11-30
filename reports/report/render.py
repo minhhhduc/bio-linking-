@@ -25,10 +25,13 @@ def e2e_by_scenario(entry: dict) -> dict:
         out[match.group(1) if match else key] = value
     return out
 
-SHORT_NAMES = {
-    "SapBERT-from-PubMedBERT-fulltext": "SapBERT-PubMedBERT",
-    "SapBERT-UMLS-2020AB-all-lang-from-XLMR-large": "SapBERT-UMLS-XLMR",
-}
+def dataset_label(dataset: str) -> str:
+    if dataset.startswith("translated"):
+        return "Bộ dịch bằng Qwen3-32B"
+    if dataset.startswith("original"):
+        return "Bộ gốc — không dịch"
+    return dataset
+
 
 SCENARIO_ORDER = ("none_vector", "none_rrf", "def_vector", "def_rrf",
                   "syn_vector", "syn_rrf", "std_vector", "std_rrf",
@@ -72,28 +75,49 @@ def build_context(baseline: dict, grf: dict) -> dict:
     metrics = [{"key": key, "label": label, "field": field}
                for field, key, label in METRICS]
 
-    points: dict[str, list[dict]] = {}
-    for stage in ("retrieval", "e2e"):
-        for field, key, _label in METRICS:
-            cells = []
-            for name in encoders:
-                base = baseline["encoders"].get(name)
-                entry = grf["encoders"].get(name)
-                short = SHORT_NAMES.get(name, name)
-                if base is not None:
-                    source = base["retrieval"] if stage == "retrieval"                         else next(iter(base["e2e"].values()))
-                    value = source.get(field)
-                    if isinstance(value, (int, float)):
-                        cells.append({"y": "baseline", "x": short, "v": value})
-                if entry is None:
-                    continue
-                source = entry.get("retrieval", {}) if stage == "retrieval"                     else e2e_by_scenario(entry)
-                for scenario in SCENARIO_ORDER:
-                    item = source.get(scenario)
-                    value = item.get(field) if item else None
-                    if isinstance(value, (int, float)):
-                        cells.append({"y": scenario, "x": short, "v": value})
-            points[f"{stage}-{key}"] = cells
+    def dataset_of(name: str) -> str:
+        base = baseline["encoders"].get(name)
+        entry = grf["encoders"].get(name)
+        return (base or {}).get("dataset") or (entry or {}).get("dataset") or ""
+
+    def points_for(names: list[str]) -> dict[str, list[dict]]:
+        points: dict[str, list[dict]] = {}
+        for stage in ("retrieval", "e2e"):
+            for field, key, _label in METRICS:
+                cells = []
+                for name in names:
+                    base = baseline["encoders"].get(name)
+                    entry = grf["encoders"].get(name)
+                    if base is not None:
+                        source = base["retrieval"] if stage == "retrieval"                             else next(iter(base["e2e"].values()))
+                        value = source.get(field)
+                        if isinstance(value, (int, float)):
+                            cells.append({"y": "baseline", "x": name, "v": value})
+                    if entry is None:
+                        continue
+                    source = entry.get("retrieval", {}) if stage == "retrieval"                         else e2e_by_scenario(entry)
+                    for scenario in SCENARIO_ORDER:
+                        item = source.get(scenario)
+                        value = item.get(field) if item else None
+                        if isinstance(value, (int, float)):
+                            cells.append({"y": scenario, "x": name, "v": value})
+                points[f"{stage}-{key}"] = cells
+        return points
+
+    groups: dict[str, list[str]] = {}
+    for name in encoders:
+        groups.setdefault(dataset_of(name), []).append(name)
+
+    group_data = [
+        {
+            "key": slug(dataset) or "dataset",
+            "dataset": dataset_label(dataset),
+            "encoders": names,
+            "points": points_for(names),
+        }
+        for dataset, names in groups.items()
+    ]
+    summary_group = {"encoders": encoders, "points": points_for(encoders)}
     panels = []
     for name in encoders:
         base = baseline["encoders"].get(name)
@@ -112,7 +136,7 @@ def build_context(baseline: dict, grf: dict) -> dict:
         panels.append({
             "key": slug(name),
             "name": name,
-            "dataset": (base or {}).get("dataset") or (entry or {}).get("dataset") or "",
+            "dataset": dataset_label((base or {}).get("dataset") or (entry or {}).get("dataset") or ""),
             "baseline_rows": baseline_rows(base) if base else [],
             "grf_rows": grf_rows(entry) if entry else [],
             "scenarios": scenario_rows,
@@ -141,8 +165,8 @@ def build_context(baseline: dict, grf: dict) -> dict:
         "n": primary_n(baseline) or "—",
         "encoders": encoders,
         "metrics": metrics,
-        "points": points,
-        "scenario_order": ("baseline",) + tuple(SCENARIO_ORDER),
+        "groups": group_data,
+        "summary_group": summary_group,
         "panels": panels,
         "tabs": [{"key": slug(name), "name": name} for name in encoders],
         "summary": summary,
@@ -150,9 +174,10 @@ def build_context(baseline: dict, grf: dict) -> dict:
         "style_version": digest("style.css"),
         "app_version": digest("app.js"),
         "chart_data": {
-            "points": points,
+            "groups": group_data,
+        "summary_group": summary_group,
             "scenarios": {p["key"]: p["scenarios"] for p in panels if p["scenarios"]},
-            "encoders": [SHORT_NAMES.get(name, name) for name in encoders],
+            "encoders": encoders,
             "order": ["baseline"] + list(SCENARIO_ORDER),
         },
     }

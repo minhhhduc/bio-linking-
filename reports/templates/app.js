@@ -34,13 +34,16 @@ const baseScales = (t) => ({
   },
 });
 
-function lineChart(canvas, stage, metric) {
-  const points = DATA.points?.[`${stage}-${metric}`] || [];
-  const encoders = DATA.encoders || [];
+function lineChart(canvas, encoders, allPoints, stage, metric) {
+  const points = allPoints?.[`${stage}-${metric}`] || [];
   const order = DATA.order || [];
   const t = theme();
   const encColors = ['--enc-1', '--enc-2', '--enc-3', '--enc-4'].map((name) =>
     getComputedStyle(document.documentElement).getPropertyValue(name).trim());
+  const colorOf = (encoder) => {
+    const index = (DATA.encoders || []).indexOf(encoder);
+    return encColors[(index < 0 ? 0 : index) % encColors.length];
+  };
   const value = (encoder, scenario) => {
     const hit = points.find((p) => p.x === encoder && p.y === scenario);
     return hit ? hit.v : null;
@@ -52,8 +55,8 @@ function lineChart(canvas, stage, metric) {
       datasets: encoders.map((encoder, index) => ({
         label: encoder,
         data: order.map((scenario) => value(encoder, scenario)),
-        borderColor: encColors[index % encColors.length],
-        backgroundColor: encColors[index % encColors.length],
+        borderColor: colorOf(encoder),
+        backgroundColor: colorOf(encoder),
         borderWidth: 2, tension: 0.25, spanGaps: true,
         pointRadius: 3.5, pointHoverRadius: 6,
         pointBorderColor: t.panel, pointBorderWidth: 1.5,
@@ -201,11 +204,20 @@ const overviewSeg = document.querySelector('#panel-overview .seg');
 function redrawOverview() {
   const button = overviewSeg && overviewSeg.querySelector('button.on');
   if (!button) return;
-  const canvas = document.getElementById('pts');
-  const existing = charts.get('pts');
-  if (existing) { existing.destroy(); charts.delete('pts'); }
-  if (canvas && canvas.offsetParent) {
-    charts.set('pts', lineChart(canvas, button.dataset.stage, button.dataset.metric));
+  const targets = [];
+  if (DATA.summary_group) targets.push({ id: 'pts-all', encoders: DATA.encoders || [], points: DATA.summary_group.points });
+  for (const group of DATA.groups || []) {
+    targets.push({ id: `pts-${group.key}`, encoders: group.encoders, points: group.points });
+  }
+  for (const key of Array.from(charts.keys())) {
+    if (key.startsWith('pts')) { charts.get(key).destroy(); charts.delete(key); }
+  }
+  for (const target of targets) {
+    const canvas = document.getElementById(target.id);
+    if (canvas && canvas.offsetParent) {
+      charts.set(target.id, lineChart(canvas, target.encoders, target.points,
+                                      button.dataset.stage, button.dataset.metric));
+    }
   }
 }
 if (overviewSeg) {

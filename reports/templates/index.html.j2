@@ -76,7 +76,7 @@
 <main>
 <header class="masthead">
   <h1>Kết quả thực nghiệm — GRF cho biomedical entity linking</h1>
-  <p class="standfirst">Bốn encoder, baseline và mười kịch bản GRF. Số liệu đọc trực tiếp từ <code>result/baseline.json</code> và <code>result/grf.json</code>, không qua bước tính lại.</p>
+  <p class="standfirst">{{ panels|length }} encoder, baseline và mười kịch bản GRF. Số liệu đọc trực tiếp từ <code>result/baseline.json</code> và <code>result/grf.json</code>, không qua bước tính lại.</p>
   <p class="meta">Sinh lúc {{ generated }} · R@k và acc@k trên bộ gold {{ n }} mẫu (trừ encoder ghi “original (not translated)”)</p>
 </header>
 
@@ -95,9 +95,15 @@
     <button data-stage="e2e" data-metric="5">reranking acc@5</button>
   </div>
   <figure class="chart">
-    <figcaption>Mọi kịch bản trên trục hoành, mỗi encoder một đường, chung trục 0–100.</figcaption>
-    <div class="canvas-wrap tall"><canvas id="pts" role="img" aria-label="Điểm số theo kịch bản và encoder"></canvas></div>
+    <figcaption><strong>Tổng hợp mọi encoder.</strong> Bộ đã dịch (n=959) và bộ gốc không dịch (n=3.686) là hai bộ dữ liệu khác nhau — đường ở đây để so xu hướng, không so trực tiếp giá trị giữa hai bộ.</figcaption>
+    <div class="canvas-wrap tall"><canvas id="pts-all" role="img" aria-label="Tổng hợp mọi encoder"></canvas></div>
   </figure>
+  {% for g in groups %}
+  <figure class="chart">
+    <figcaption>{{ g.dataset }} — mọi kịch bản, mỗi encoder một đường.</figcaption>
+    <div class="canvas-wrap tall"><canvas id="pts-{{ g.key }}" role="img" aria-label="{{ g.dataset }}"></canvas></div>
+  </figure>
+  {% endfor %}
   <details class="tables">
     <summary>Bảng baseline theo encoder</summary>
     {{ summary_table(summary, tops) }}
