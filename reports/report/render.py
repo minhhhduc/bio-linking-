@@ -124,8 +124,9 @@ def build_context(baseline: dict, grf: dict) -> dict:
         entry = grf["encoders"].get(name)
         scenario_rows = {}
         if entry:
+            base_e2e = next(iter(base["e2e"].values())) if base else {}
             for field, key, _label in METRICS:
-                scenario_rows[key] = sorted(
+                rows = sorted(
                     ({"scenario": scenario, "value": item.get(field),
                       "failures": item.get("failures") or 0}
                      for scenario, item in entry["e2e"].items()
@@ -133,6 +134,11 @@ def build_context(baseline: dict, grf: dict) -> dict:
                     key=lambda row: row["value"],
                     reverse=True,
                 )
+                baseline_value = base_e2e.get(field)
+                if isinstance(baseline_value, (int, float)):
+                    rows.insert(0, {"scenario": "baseline", "value": baseline_value,
+                                    "failures": 0})
+                scenario_rows[key] = rows
         panels.append({
             "key": slug(name),
             "name": name,
