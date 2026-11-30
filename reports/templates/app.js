@@ -156,12 +156,14 @@ function ensurePanel(panel) {
 // Navigation: one "So sánh" button plus a select, so ten models still fit.
 const panels = Array.from(document.querySelectorAll('[role="tabpanel"]'));
 const overviewButton = document.getElementById('tab-overview');
+const detailButton = document.getElementById('tab-detail');
 const picker = document.getElementById('encoder-picker');
 
 function show(key, { updateHash = true } = {}) {
   const target = key === 'overview' ? 'panel-overview' : `panel-${key}`;
   for (const panel of panels) panel.hidden = panel.id !== target;
   overviewButton.classList.toggle('current', key === 'overview');
+  if (detailButton) detailButton.classList.toggle('current', key !== 'overview');
   if (picker && picker.value !== key) {
     picker.value = Array.from(picker.options).some((o) => o.value === key) ? key : 'overview';
   }
@@ -171,6 +173,9 @@ function show(key, { updateHash = true } = {}) {
 }
 
 overviewButton.addEventListener('click', () => show('overview'));
+if (detailButton) detailButton.addEventListener('click', () => {
+  if (picker) picker.focus();
+});
 if (picker) picker.addEventListener('change', () => show(picker.value));
 
 const wanted = decodeURIComponent(location.hash.slice(1)) || 'overview';

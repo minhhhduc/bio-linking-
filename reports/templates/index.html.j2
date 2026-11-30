@@ -82,14 +82,15 @@
 
 <nav class="tabs" aria-label="Chế độ xem">
   <button type="button" id="tab-overview" class="tab current" data-tab="overview">So sánh</button>
-  <label class="picker">Model
-    <select id="encoder-picker">
-      <option value="overview">— chọn —</option>
+  <div class="picker" role="group" aria-label="Chi tiết">
+    <button type="button" id="tab-detail" class="tab" data-tab="detail">Chi tiết</button>
+    <select id="encoder-picker" aria-label="Model">
+      <option value="overview">— chọn model —</option>
       {% for tab in tabs %}
       <option value="{{ tab.key }}">{{ tab.name }}</option>
       {% endfor %}
     </select>
-  </label>
+  </div>
 </nav>
 
 <section class="panel" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
