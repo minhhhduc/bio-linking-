@@ -165,3 +165,47 @@ a { color: inherit; }
   * { transition: none !important; animation: none !important; }
   .bar { transition: none; }
 }
+
+.seg {
+  display: inline-flex; gap: 2px; padding: 3px;
+  background: var(--row); border-radius: 8px; margin: 0 0 18px;
+}
+.seg button {
+  appearance: none; border: 0; background: transparent; cursor: pointer;
+  padding: 5px 12px; border-radius: 6px;
+  font: 500 13px/1.2 "IBM Plex Sans", system-ui, sans-serif; color: var(--muted);
+}
+.seg button:hover { color: var(--ink); }
+.seg button.on { background: var(--panel); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
+.seg button:focus-visible { outline: 2px solid var(--series-a); outline-offset: 2px; }
+figure.chart[hidden] { display: none; }
+
+/* Before -> after: one hue, two shades, dots on a shared 0-100 scale. */
+:root { --series-a-soft: #9db0f3; }
+@media (prefers-color-scheme: dark) { :root { --series-a-soft: #33437a; } }
+.chart-row.dumbrow { grid-template-columns: 200px 1fr 64px; align-items: center; }
+.plot.dumb { position: relative; height: 22px; padding-right: 0; }
+.plot.dumb::before { display: none; }
+.dumb .link {
+  position: absolute; top: 10px; height: 2px; border-radius: 1px;
+  background: var(--series-a); opacity: .35;
+}
+.dumb .dot {
+  position: absolute; top: 5px; width: 12px; height: 12px; border-radius: 50%;
+  transform: translateX(-50%); box-shadow: 0 0 0 2px var(--panel);
+}
+.dumb .dot.a, .legend .dot.a { background: var(--series-a-soft); }
+.dumb .dot.b, .legend .dot.b { background: var(--series-a); }
+.legend .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; box-shadow: none; position: static; }
+.delta {
+  text-align: right; white-space: nowrap;
+  font: 500 12px/1 "IBM Plex Mono", monospace; color: var(--muted);
+}
+.dim-key { color: var(--faint); }
+.axis { margin-left: 216px; }
+@media (max-width: 720px) {
+  .chart-row.dumbrow { grid-template-columns: 1fr; row-gap: 4px; }
+  .delta { text-align: left; }
+}
+.axis { padding-right: 46px; }
+.axis.dumb-axis { padding-right: 64px; }

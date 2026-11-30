@@ -69,3 +69,18 @@ document.addEventListener('focusin', (event) => {
 });
 document.addEventListener('focusout', hide);
 document.addEventListener('scroll', hide, { passive: true });
+
+// Metric switch inside an encoder tab: acc@1 vs acc@5.
+for (const seg of document.querySelectorAll('.seg')) {
+  const panel = seg.closest('.panel');
+  for (const button of seg.querySelectorAll('button')) {
+    button.addEventListener('click', () => {
+      for (const other of seg.querySelectorAll('button')) {
+        other.classList.toggle('on', other === button);
+      }
+      for (const figure of panel.querySelectorAll('figure[data-metric]')) {
+        figure.hidden = figure.dataset.metric !== button.dataset.metric;
+      }
+    });
+  }
+}

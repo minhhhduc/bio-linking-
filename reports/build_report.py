@@ -4,7 +4,7 @@ Files, one job each:
 
 * ``reports/templates/index.html`` - shell and placeholders
 * ``reports/templates/style.css``  - stylesheet, served next to the page
-* ``reports/templates/app.js``     - tabs and tooltip
+* ``reports/templates/app.js``     - tabs, metric switch, tooltip
 * this script                       - renders charts/tables into ``_site/``
 
 Run by the Pages workflow; can also be run by hand:
@@ -26,6 +26,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATES = ROOT / "reports" / "templates"
 
+METRICS = (("acc@1 %", "1", "E2E acc@1"), ("acc@5 %", "5", "E2E acc@5"))
+
 
 def load(name: str) -> dict:
     with (ROOT / "result" / name).open(encoding="utf-8-sig") as handle:
@@ -38,6 +40,11 @@ def esc(value) -> str:
 
 def slug(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "encoder"
+
+
+def digest(name: str) -> str:
+    """Content hash so a deploy never serves a cached older stylesheet."""
+    return hashlib.sha256((TEMPLATES / name).read_bytes()).hexdigest()[:10]
 
 
 def num(value, *, win: bool = False) -> str:
@@ -63,74 +70,93 @@ def bar(value: float, series: str, tip: str, label: str | None = None) -> str:
     )
 
 
-AXIS = ('<div class="axis"><span>0</span><span>25</span><span>50</span>'
-        '<span>75</span><span>100</span></div>')
+def axis(kind: str = "") -> str:
+    return (f'<div class="axis{" " + kind if kind else ""}"><span>0</span><span>25</span><span>50</span>'
+            '<span>75</span><span>100</span></div>')
+
+LEGEND = ('<div class="legend">'
+          '<span class="key"><span class="dot a"></span>Baseline</span>'
+          '<span class="key"><span class="dot b"></span>GRF tốt nhất</span>'
+          '<span class="key dim-key">số bên phải: GRF − baseline</span>'
+          "</div>")
 
 
-def overview_chart(baseline: dict, grf: dict, encoders: list[str]) -> str:
+def best_scenario(entry: dict, metric: str):
+    items = entry.get("e2e", {}).items()
+    return max(items, key=lambda item: item[1].get(metric, -1), default=(None, None))
+
+
+def metric_dumbbell(baseline: dict, grf: dict, encoders: list[str], metric: str, label: str) -> str:
+    """Before -> after per encoder: two dots on one 0-100 scale, delta at right."""
     rows = []
     for name in encoders:
         base = baseline["encoders"].get(name)
         if base is None:
             continue
         dataset = base.get("dataset", "")
-        b_e2e = next(iter(base["e2e"].values()))
-        b1 = b_e2e.get("acc@1 %")
-        best = max(
-            grf["encoders"].get(name, {}).get("e2e", {}).items(),
-            key=lambda item: item[1].get("acc@1 %", -1),
-            default=(None, None),
-        )
-        g1 = best[1].get("acc@1 %") if best[1] else None
-        plots = []
-        if isinstance(b1, (int, float)):
-            plots.append(bar(b1, "a", f"{name} · baseline E2E@1 {b1:.2f}"))
-        if isinstance(g1, (int, float)):
-            plots.append(bar(g1, "b", f"{name} · GRF {best[0]} · E2E@1 {g1:.2f}"))
+        b_value = next(iter(base["e2e"].values())).get(metric)
+        scenario, item = best_scenario(grf["encoders"].get(name, {}), metric)
+        g_value = item.get(metric) if item else None
+        parts = []
+        if isinstance(b_value, (int, float)):
+            parts.append(
+                f'<span class="dot a" style="left:{max(0.0, min(100.0, b_value)):.2f}%"'
+                f' data-tip="{esc(f"{name} · baseline {label} {b_value:.2f}")}"'
+                f' tabindex="0" role="img" aria-label="{esc(f"{name} · baseline {label} {b_value:.2f}")}"></span>'
+            )
+        if isinstance(g_value, (int, float)):
+            parts.append(
+                f'<span class="dot b" style="left:{max(0.0, min(100.0, g_value)):.2f}%"'
+                f' data-tip="{esc(f"{name} · {scenario} · {label} {g_value:.2f}")}"'
+                f' tabindex="0" role="img" aria-label="{esc(f"{name} · {scenario} · {label} {g_value:.2f}")}"></span>'
+            )
+        if isinstance(b_value, (int, float)) and isinstance(g_value, (int, float)):
+            lo, hi = sorted((b_value, g_value))
+            parts.append(
+                f'<span class="link" style="left:{max(0.0, lo):.2f}%;width:{min(100.0, hi) - max(0.0, lo):.2f}%"></span>'
+            )
+            delta = g_value - b_value
+            delta_text = f"{delta:+.2f}"
+        else:
+            delta_text = "—"
         rows.append(
-            '<div class="chart-row">'
+            '<div class="chart-row dumbrow">'
             f'<div class="who">{esc(name)}<span>{esc(dataset)}</span></div>'
-            f'<div class="plot">{"".join(plots)}</div>'
+            f'<div class="plot dumb">{"".join(parts)}</div>'
+            f'<div class="delta">{esc(delta_text)}</div>'
             "</div>"
         )
     return (
         '<figure class="chart">'
-        "<figcaption>Baseline end-to-end so với kịch bản GRF tốt nhất, cùng trục 0–100.</figcaption>"
-        '<div class="legend">'
-        '<span class="key"><span class="swatch a"></span>Baseline E2E@1</span>'
-        '<span class="key"><span class="swatch b"></span>GRF tốt nhất</span>'
-        "</div>"
-        f'<div class="chart-rows">{"".join(rows)}</div>'
-        + AXIS +
+        f"<figcaption>{label} — baseline so với kịch bản GRF tốt nhất theo chính chỉ số này.</figcaption>"
+        + LEGEND
+        + f'<div class="chart-rows">{"".join(rows)}</div>'
+        + axis("dumb-axis") +
         "</figure>"
     )
 
 
-def scenario_chart(entry: dict) -> str:
-    items = sorted(
-        entry["e2e"].items(),
-        key=lambda item: item[1].get("acc@1 %", -1),
-        reverse=True,
-    )
+def scenario_chart(entry: dict, metric: str, key: str, label: str, hidden: bool) -> str:
+    items = sorted(entry["e2e"].items(), key=lambda item: item[1].get(metric, -1), reverse=True)
     rows = []
     for scenario, item in items:
-        value = item.get("acc@1 %")
+        value = item.get(metric)
         if not isinstance(value, (int, float)):
             continue
         failures = item.get("failures") or 0
-        tip = f"{scenario} · E2E@1 {value:.2f}" + (f" · {failures} lỗi re-rank" if failures else "")
-        label = f"{value:.2f}" + (f" ×{failures}" if failures else "")
+        tip = f"{scenario} · {label} {value:.2f}" + (f" · {failures} lỗi re-rank" if failures else "")
+        text = f"{value:.2f}" + (f" ×{failures}" if failures else "")
         rows.append(
             '<div class="chart-row">'
             f'<div class="who"><span class="scenario">{esc(scenario)}</span></div>'
-            f'<div class="plot">{bar(value, "b", tip, label)}</div>'
+            f'<div class="plot">{bar(value, "b", tip, text)}</div>'
             "</div>"
         )
     return (
-        '<figure class="chart">'
-        "<figcaption>End-to-end acc@1 theo từng kịch bản GRF, xếp giảm dần.</figcaption>"
+        f'<figure class="chart" data-metric="{key}"{" hidden" if hidden else ""}>'
+        f"<figcaption>{label} theo từng kịch bản GRF, xếp giảm dần.</figcaption>"
         f'<div class="chart-rows">{"".join(rows)}</div>'
-        + AXIS +
+        + axis() +
         "</figure>"
     )
 
@@ -197,35 +223,32 @@ def summary_table(baseline: dict, grf: dict, encoders: list[str]) -> str:
         b_ret = base["retrieval"].get("acc@1 %")
         b_e2e = next(iter(base["e2e"].values()))
         b_e1, b_e5 = b_e2e.get("acc@1 %"), b_e2e.get("acc@5 %")
-        best_scenario, best = None, None
-        for scenario, item in grf["encoders"].get(name, {}).get("e2e", {}).items():
-            if best is None or item.get("acc@1 %", -1) > best.get("acc@1 %", -1):
-                best_scenario, best = scenario, item
-        prepared.append((name, base.get("dataset", ""), b_ret, b_e1, b_e5, best_scenario, best))
+        prepared.append((name, base.get("dataset", ""), b_ret, b_e1, b_e5,
+                         best_scenario(grf["encoders"].get(name, {}), "acc@1 %")))
         for key, value in (("retr", b_ret), ("e2e1", b_e1), ("e2e5", b_e5)):
             if isinstance(value, (int, float)):
                 columns[key].append(value)
     tops = {key: max(values) if values else None for key, values in columns.items()}
 
     rows = []
-    for name, dataset, b_ret, b_e1, b_e5, best_scenario, best in prepared:
-        best_value = best.get("acc@1 %") if best else None
+    for name, dataset, b_ret, b_e1, b_e5, (scenario, item) in prepared:
+        best_value = item.get("acc@1 %") if item else None
         rows.append(
             "<tr>"
             f'<th scope="row">{esc(name)}<span class="dataset">{esc(dataset)}</span></th>'
             + num(b_ret, win=b_ret == tops["retr"])
             + num(b_e1, win=b_e1 == tops["e2e1"])
             + num(b_e5, win=b_e5 == tops["e2e5"])
-            + f'<td class="best"><span class="scenario">{esc(best_scenario or "")}</span>'
+            + f'<td class="best"><span class="scenario">{esc(scenario or "")}</span>'
               f'<span class="bestnum">{"" if best_value is None else f"{best_value:.2f}"}</span></td>'
             + "</tr>"
         )
     return (
         '<table class="results">'
-        "<caption>Số liệu so sánh — gạch chân là giá trị tốt nhất mỗi cột</caption>"
+        "<caption>Baseline theo encoder — gạch chân là giá trị tốt nhất mỗi cột</caption>"
         + head([("Encoder", ""), ("Baseline R@1", "num"),
                 ("Baseline E2E@1", "num"), ("Baseline E2E@5", "num"),
-                ("GRF tốt nhất", "best")])
+                ("GRF tốt nhất (E2E@1)", "best")])
         + "<tbody>" + "".join(rows) + "</tbody></table>"
     )
 
@@ -245,8 +268,9 @@ def tabs(encoders: list[str]) -> str:
 def build_panels(baseline: dict, grf: dict, encoders: list[str]) -> str:
     panels = [
         '<section class="panel" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">'
-        + overview_chart(baseline, grf, encoders)
-        + '<details class="tables"><summary>Số liệu so sánh</summary>'
+        + "".join(metric_dumbbell(baseline, grf, encoders, metric, label)
+                  for metric, _key, label in METRICS)
+        + '<details class="tables"><summary>Bảng baseline theo encoder</summary>'
         + summary_table(baseline, grf, encoders)
         + "</details></section>"
     ]
@@ -261,7 +285,13 @@ def build_panels(baseline: dict, grf: dict, encoders: list[str]) -> str:
             f'<span class="dataset">{esc(dataset)}</span>',
         ]
         if entry:
-            parts.append(scenario_chart(entry))
+            parts.append(
+                '<div class="seg" role="group" aria-label="Chỉ số">'
+                '<button class="on" data-metric="1">acc@1</button>'
+                '<button data-metric="5">acc@5</button></div>'
+            )
+            parts.append(scenario_chart(entry, "acc@1 %", "1", "E2E acc@1", False))
+            parts.append(scenario_chart(entry, "acc@5 %", "5", "E2E acc@5", True))
         tables = []
         if base:
             tables.append(baseline_table(base))
@@ -273,12 +303,6 @@ def build_panels(baseline: dict, grf: dict, encoders: list[str]) -> str:
         parts.append("</section>")
         panels.append("".join(parts))
     return "".join(panels)
-
-
-def _digest(name: str) -> str:
-    """Content hash so a deploy never serves a cached older stylesheet."""
-    data = (TEMPLATES / name).read_bytes()
-    return hashlib.sha256(data).hexdigest()[:10]
 
 
 def main() -> None:
@@ -302,8 +326,8 @@ def main() -> None:
 
     page = (
         (TEMPLATES / "index.html").read_text(encoding="utf-8")
-        .replace("href=\"style.css\"", f'href="style.css?v={_digest("style.css")}"')
-        .replace("src=\"app.js\"", f'src="app.js?v={_digest("app.js")}"')
+        .replace('href="style.css"', f'href="style.css?v={digest("style.css")}"')
+        .replace('src="app.js"', f'src="app.js?v={digest("app.js")}"')
         .replace("__TABS__", tabs(encoders))
         .replace("__PANELS__", build_panels(baseline, grf, encoders))
         .replace("__GENERATED__", generated)
