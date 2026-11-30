@@ -10,7 +10,31 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from .data import METRICS, ROOT, TEMPLATES, best_scenario, encoder_names, load, primary_n
 from .parts import digest, slug
 
+import re
+
 TABLE_KEYS = ("label", "n", "r1", "r5", "e1", "e5")
+
+_E2E_KEY = re.compile(r"^grf_(.+?)_n[0-9]+_k[0-9]+$")
+
+
+def e2e_by_scenario(entry: dict) -> dict:
+    """Map e2e file keys (grf_<scenario>_n5_k5) back to the scenario name."""
+    out = {}
+    for key, value in entry.get("e2e", {}).items():
+        match = _E2E_KEY.match(key)
+        out[match.group(1) if match else key] = value
+    return out
+
+SHORT_NAMES = {
+    "SapBERT-from-PubMedBERT-fulltext": "SapBERT-PubMedBERT",
+    "SapBERT-UMLS-2020AB-all-lang-from-XLMR-large": "SapBERT-UMLS-XLMR",
+}
+
+SCENARIO_ORDER = ("none_vector", "none_rrf", "def_vector", "def_rrf",
+                  "syn_vector", "syn_rrf", "std_vector", "std_rrf",
+                  "all_vector", "all_rrf")
+STAGES = (("retrieval", "Truy xuất (trước rerank)"),
+          ("e2e", "End-to-end (sau rerank)"))
 
 
 def baseline_rows(entry: dict) -> list[dict]:
@@ -49,26 +73,27 @@ def build_context(baseline: dict, grf: dict) -> dict:
     metrics = [{"key": key, "label": label, "field": field}
                for field, key, label in METRICS]
 
-    overview = []
-    for field, key, label in METRICS:
-        rows = []
-        for name in encoders:
-            base = baseline["encoders"].get(name)
-            if base is None:
-                continue
-            b_value = next(iter(base["e2e"].values())).get(field)
-            scenario, item = best_scenario(grf["encoders"].get(name, {}), field)
-            g_value = item.get(field) if item else None
-            rows.append({
-                "name": name,
-                "dataset": base.get("dataset", ""),
-                "scenario": scenario or "",
-                "baseline": b_value,
-                "grf": g_value,
-                "delta": (g_value - b_value) if isinstance(b_value, (int, float))
-                         and isinstance(g_value, (int, float)) else None,
-            })
-        overview.append({"key": key, "label": label, "rows": rows})
+    heat: dict[str, dict[str, list[dict]]] = {key: {} for _field, key, _label in METRICS}
+    for field, key, _label in METRICS:
+        for stage, _stage_label in STAGES:
+            cells = []
+            for name in encoders:
+                base = baseline["encoders"].get(name)
+                entry = grf["encoders"].get(name)
+                if base is not None:
+                    source = base["retrieval"] if stage == "retrieval"                         else next(iter(base["e2e"].values()))
+                    value = source.get(field)
+                    if isinstance(value, (int, float)):
+                        cells.append({"x": name, "y": "baseline", "v": value})
+                if entry is None:
+                    continue
+                source = entry.get("retrieval", {}) if stage == "retrieval"                     else e2e_by_scenario(entry)
+                for scenario in SCENARIO_ORDER:
+                    item = source.get(scenario)
+                    value = item.get(field) if item else None
+                    if isinstance(value, (int, float)):
+                        cells.append({"x": name, "y": scenario, "v": value})
+            heat[key][stage] = cells
 
     panels = []
     for name in encoders:
@@ -117,7 +142,9 @@ def build_context(baseline: dict, grf: dict) -> dict:
         "n": primary_n(baseline) or "—",
         "encoders": encoders,
         "metrics": metrics,
-        "overview": overview,
+        "heat": heat,
+        "stages": [{"key": key, "label": label} for key, label in STAGES],
+        "scenario_order": ("baseline",) + SCENARIO_ORDER,
         "panels": panels,
         "tabs": [{"key": slug(name), "name": name} for name in encoders],
         "summary": summary,
@@ -125,8 +152,11 @@ def build_context(baseline: dict, grf: dict) -> dict:
         "style_version": digest("style.css"),
         "app_version": digest("app.js"),
         "chart_data": {
-            "overview": {m["key"]: m["rows"] for m in overview},
+            "heat": heat,
             "scenarios": {p["key"]: p["scenarios"] for p in panels if p["scenarios"]},
+            "encoders": encoders,
+            "short": {name: SHORT_NAMES.get(name, name) for name in encoders},
+            "order": ["baseline"] + list(SCENARIO_ORDER),
         },
     }
 

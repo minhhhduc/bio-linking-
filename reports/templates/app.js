@@ -4,6 +4,7 @@
 
 const DATA = JSON.parse(document.getElementById('report-data').textContent);
 Chart.register(ChartDataLabels);
+if (typeof ChartMatrix !== 'undefined') Chart.register(ChartMatrix);
 
 const charts = new Map();
 const dark = () => matchMedia('(prefers-color-scheme: dark)').matches;
@@ -34,58 +35,59 @@ const baseScales = (t) => ({
   },
 });
 
-function overviewChart(canvas, key) {
-  const rows = DATA.overview[key] || [];
+function heatmap(canvas, stage, key) {
+  const cells = DATA.heat?.[key]?.[stage] || [];
+  const encoders = DATA.encoders || [];
+  const order = DATA.order || [];
   const t = theme();
+  const strong = dark() ? '#0b0e12' : '#ffffff';
   return new Chart(canvas, {
+    type: 'matrix',
     data: {
-      labels: rows.map((r) => r.name),
-      datasets: [
-        {
-          type: 'bar',
-          label: 'chênh lệch',
-          data: rows.map((r) => [r.baseline, r.grf]),
-          backgroundColor: rgba(t.a, 0.22),
-          barThickness: 6, borderRadius: 3, borderSkipped: false,
-          datalabels: { display: false },
+      datasets: [{
+        label: stage,
+        data: cells,
+        backgroundColor: (ctx) => {
+          const v = ctx.raw ? ctx.raw.v : null;
+          return typeof v === 'number' ? rgba(t.a, 0.06 + 0.74 * (v / 100)) : 'transparent';
         },
-        {
-          type: 'scatter', label: 'Baseline',
-          data: rows.map((r) => ({ x: r.baseline, y: r.name })),
-          pointRadius: 6, pointHoverRadius: 8,
-          pointBackgroundColor: t.soft, pointBorderColor: t.panel, pointBorderWidth: 2,
-          datalabels: { align: 'top', offset: 4, color: t.ink,
-            font: { family: 'IBM Plex Mono', size: 10 },
-            formatter: (v) => v.x.toFixed(2) },
-        },
-        {
-          type: 'scatter', label: 'GRF tốt nhất',
-          data: rows.map((r) => ({ x: r.grf, y: r.name })),
-          pointRadius: 6, pointHoverRadius: 8,
-          pointBackgroundColor: t.a, pointBorderColor: t.panel, pointBorderWidth: 2,
-          datalabels: { align: 'bottom', offset: 4, color: t.ink,
-            font: { family: 'IBM Plex Mono', size: 10 },
-            formatter: (v) => v.x.toFixed(2) },
-        },
-      ],
+        width: ({ chart }) => ((chart.chartArea?.width || 0) / Math.max(1, encoders.length)) - 4,
+        height: ({ chart }) => ((chart.chartArea?.height || 0) / Math.max(1, order.length)) - 3,
+      }],
     },
     options: {
-      indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: false,
-      layout: { padding: { left: 8, right: 8, top: 4, bottom: 4 } },
-      scales: baseScales(t),
+      animation: false, responsive: true, maintainAspectRatio: false,
+      layout: { padding: 2 },
+      scales: {
+        x: {
+          type: 'category', labels: encoders, offset: true, grid: { display: false },
+          ticks: {
+            color: t.muted, autoSkip: false, font: { family: 'IBM Plex Sans', size: 10 },
+            callback: (value) => {
+              const name = encoders[value] ?? value;
+              return (DATA.short && DATA.short[name]) || name;
+            },
+          },
+        },
+        y: {
+          type: 'category', labels: order, offset: true, reverse: false, grid: { display: false },
+          ticks: { color: t.muted, font: { family: 'IBM Plex Mono', size: 9.5 } },
+        },
+      },
       plugins: {
         legend: { display: false },
+        datalabels: {
+          color: (ctx) => {
+            const row = ctx.dataset.data[ctx.dataIndex];
+            return row && row.v > 60 ? strong : t.ink;
+          },
+          font: { family: 'IBM Plex Mono', size: 9.5 },
+          formatter: (v) => (typeof v.v === 'number' ? v.v.toFixed(2) : ''),
+        },
         tooltip: {
           callbacks: {
-            label: (ctx) => {
-              const row = rows[ctx.dataIndex] || {};
-              if (ctx.dataset.type === 'scatter') {
-                const who = ctx.dataset.label;
-                const scenario = who.startsWith('GRF') && row.scenario ? ` (${row.scenario})` : '';
-                return `${who}${scenario}: ${ctx.parsed.x.toFixed(2)}`;
-              }
-              return null;
-            },
+            title: (items) => items[0]?.raw?.y || '',
+            label: (item) => `${item.raw.x}: ${item.raw.v.toFixed(2)}`,
           },
         },
       },
@@ -135,12 +137,9 @@ function scenarioChart(canvas, encoderKey, metricKey) {
   });
 }
 
-const factories = {
-  'ov-1': (c) => overviewChart(c, '1'),
-  'ov-5': (c) => overviewChart(c, '5'),
-};
 function factoryFor(id) {
-  if (factories[id]) return factories[id];
+  const heat = id.match(/^hm-(retrieval|e2e)-([15])$/);
+  if (heat) return (c) => heatmap(c, heat[1], heat[2]);
   const match = id.match(/^sc-(.+)-([15])$/);
   return match ? (c) => scenarioChart(c, match[1], match[2]) : null;
 }
