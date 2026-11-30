@@ -33,8 +33,7 @@ SHORT_NAMES = {
 SCENARIO_ORDER = ("none_vector", "none_rrf", "def_vector", "def_rrf",
                   "syn_vector", "syn_rrf", "std_vector", "std_rrf",
                   "all_vector", "all_rrf")
-STAGES = (("retrieval", "Truy xuất (trước rerank)"),
-          ("e2e", "End-to-end (sau rerank)"))
+STAGES = (("retrieval", "ranking"), ("e2e", "reranking"))
 
 
 def baseline_rows(entry: dict) -> list[dict]:

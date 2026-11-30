@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 RESULT = ROOT / "result"
 TEMPLATES = Path(__file__).resolve().parent.parent / "templates"
 
-METRICS = (("acc@1 %", "1", "E2E acc@1"), ("acc@5 %", "5", "E2E acc@5"))
+METRICS = (("acc@1 %", "1", "reranking acc@1"), ("acc@5 %", "5", "reranking acc@5"))
 
 
 def load(name: str) -> dict:

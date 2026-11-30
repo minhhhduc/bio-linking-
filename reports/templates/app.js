@@ -96,7 +96,7 @@ function scenarioChart(canvas, encoderKey, metricKey) {
     data: {
       labels: rows.map((r) => r.scenario),
       datasets: [{
-        label: 'E2E',
+        label: 'reranking',
         data: rows.map((r) => r.value),
         backgroundColor: t.b, barThickness: 10, borderRadius: 3, borderSkipped: false,
         datalabels: {
@@ -121,7 +121,7 @@ function scenarioChart(canvas, encoderKey, metricKey) {
           callbacks: {
             label: (ctx) => {
               const row = rows[ctx.dataIndex];
-              return `E2E: ${row.value.toFixed(2)}` + (row.failures ? ` · ${row.failures} lỗi re-rank` : '');
+              return `reranking: ${row.value.toFixed(2)}` + (row.failures ? ` · ${row.failures} lỗi re-rank` : '');
             },
           },
         },

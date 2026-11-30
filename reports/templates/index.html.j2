@@ -8,8 +8,8 @@
 
 {% macro baseline_table(rows) %}
 <table class="results">
-  <caption>Baseline — truy xuất và end-to-end</caption>
-  {{ head_row([("Label",""),("n","num"),("acc@1","num"),("acc@5","num"),("E2E acc@1","num"),("E2E acc@5","num")]) }}
+  <caption>Baseline — ranking và reranking</caption>
+  {{ head_row([("Label",""),("n","num"),("acc@1","num"),("acc@5","num"),("reranking acc@1","num"),("reranking acc@5","num")]) }}
   <tbody>
   {% for r in rows %}
     <tr>
@@ -25,7 +25,7 @@
 {% macro grf_table(rows) %}
 <table class="results">
   <caption>GRF — từng kịch bản</caption>
-  {{ head_row([("Scenario","scenario"),("n","num"),("acc@1","num"),("acc@5","num"),("E2E acc@1","num"),("E2E acc@5","num"),("fail","num")]) }}
+  {{ head_row([("Scenario","scenario"),("n","num"),("acc@1","num"),("acc@5","num"),("reranking acc@1","num"),("reranking acc@5","num"),("fail","num")]) }}
   <tbody>
   {% for r in rows %}
     <tr>
@@ -42,7 +42,7 @@
 {% macro summary_table(rows, tops) %}
 <table class="results">
   <caption>Baseline theo encoder — gạch chân là giá trị tốt nhất mỗi cột</caption>
-  {{ head_row([("Encoder",""),("Baseline R@1","num"),("Baseline E2E@1","num"),("Baseline E2E@5","num")]) }}
+  {{ head_row([("Encoder",""),("Baseline ranking@1","num"),("Baseline reranking@1","num"),("Baseline reranking@5","num")]) }}
   <tbody>
   {% for r in rows %}
     <tr>
@@ -89,10 +89,10 @@
 
 <section class="panel" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
   <div class="seg" role="group" aria-label="Chỉ số">
-    <button class="on" data-stage="retrieval" data-metric="1">truy xuất acc@1</button>
-    <button data-stage="retrieval" data-metric="5">truy xuất acc@5</button>
-    <button data-stage="e2e" data-metric="1">end-to-end acc@1</button>
-    <button data-stage="e2e" data-metric="5">end-to-end acc@5</button>
+    <button class="on" data-stage="retrieval" data-metric="1">ranking acc@1</button>
+    <button data-stage="retrieval" data-metric="5">ranking acc@5</button>
+    <button data-stage="e2e" data-metric="1">reranking acc@1</button>
+    <button data-stage="e2e" data-metric="5">reranking acc@5</button>
   </div>
   <figure class="chart">
     <figcaption>Mọi kịch bản trên trục hoành, mỗi encoder một đường, chung trục 0–100.</figcaption>
