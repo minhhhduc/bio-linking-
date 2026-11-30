@@ -88,9 +88,15 @@
 </nav>
 
 <section class="panel" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
+  <div class="seg" role="group" aria-label="Chỉ số">
+    <button class="on" data-stage="retrieval" data-metric="1">truy xuất acc@1</button>
+    <button data-stage="retrieval" data-metric="5">truy xuất acc@5</button>
+    <button data-stage="e2e" data-metric="1">end-to-end acc@1</button>
+    <button data-stage="e2e" data-metric="5">end-to-end acc@5</button>
+  </div>
   <figure class="chart">
-    <figcaption>Baseline so với GRF tốt nhất; mỗi encoder hai nhóm acc@1 và acc@5, chung trục 0–100.</figcaption>
-    <div class="canvas-wrap tall"><canvas id="ov" role="img" aria-label="Baseline và GRF tốt nhất theo encoder, acc@1 và acc@5"></canvas></div>
+    <figcaption>Mọi kịch bản (hàng) × mọi encoder (màu), chung trục 0–100.</figcaption>
+    <div class="canvas-wrap tall"><canvas id="pts" role="img" aria-label="Điểm số theo kịch bản và encoder"></canvas></div>
   </figure>
   <details class="tables">
     <summary>Bảng baseline theo encoder</summary>

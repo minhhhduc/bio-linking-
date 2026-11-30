@@ -34,58 +34,44 @@ const baseScales = (t) => ({
   },
 });
 
-function overviewChart(canvas) {
-  const rows = DATA.overview || [];
+function dotPlot(canvas, stage, metric) {
+  const points = DATA.points?.[`${stage}-${metric}`] || [];
+  const encoders = DATA.encoders || [];
+  const order = DATA.order || [];
   const t = theme();
-  const labelColor = t.muted;
-  const value = {
-    anchor: 'end', align: 'top', offset: 2, color: labelColor,
-    font: { family: 'IBM Plex Mono', size: 9 },
-    formatter: (v) => (typeof v === 'number' ? v.toFixed(2) : ''),
-  };
+  const encColors = ['--enc-1', '--enc-2', '--enc-3', '--enc-4'].map((name) =>
+    getComputedStyle(document.documentElement).getPropertyValue(name).trim());
   return new Chart(canvas, {
-    type: 'bar',
+    type: 'scatter',
     data: {
-      labels: rows.map((r) => [r.short || r.encoder, `acc@${r.metric}`]),
-      datasets: [
-        {
-          label: 'Baseline', data: rows.map((r) => r.baseline),
-          backgroundColor: t.a, borderRadius: 3, borderSkipped: false, maxBarThickness: 22,
-          datalabels: value,
-        },
-        {
-          label: 'GRF tốt nhất', data: rows.map((r) => r.grf),
-          backgroundColor: t.b, borderRadius: 3, borderSkipped: false, maxBarThickness: 22,
-          datalabels: value,
-        },
-      ],
+      datasets: encoders.map((encoder, index) => ({
+        label: encoder,
+        data: points.filter((p) => p.x === encoder).map((p) => ({ x: p.v, y: p.y })),
+        pointRadius: 5, pointHoverRadius: 7,
+        pointBackgroundColor: encColors[index % encColors.length],
+        pointBorderColor: t.panel, pointBorderWidth: 1.5,
+      })),
     },
     options: {
       animation: false, responsive: true, maintainAspectRatio: false,
-      layout: { padding: { top: 18 } },
+      layout: { padding: { left: 8, right: 8 } },
       scales: {
         x: {
-          grid: { display: false },
-          ticks: { color: t.muted, autoSkip: false, maxRotation: 0,
-                   font: { family: 'IBM Plex Sans', size: 10 } },
-        },
-        y: {
           min: 0, max: 100,
           grid: { color: t.line },
           ticks: { color: t.muted, font: { family: 'IBM Plex Mono', size: 10 } },
         },
+        y: {
+          type: 'category', labels: order, offset: true,
+          grid: { display: false },
+          ticks: { color: t.muted, font: { family: 'IBM Plex Mono', size: 9.5 } },
+        },
       },
       plugins: {
         legend: { labels: { color: t.muted, boxWidth: 10, font: { size: 11 } } },
-        datalabels: {},
+        datalabels: { display: false },
         tooltip: {
-          callbacks: {
-            label: (item) => {
-              const row = rows[item.dataIndex] || {};
-              const who = item.dataset.label === 'GRF tốt nhất' && row.scenario ? ` (${row.scenario})` : '';
-              return `${item.dataset.label}${who}: ${item.parsed.y.toFixed(2)}`;
-            },
-          },
+          callbacks: { label: (item) => `${item.dataset.label}: ${item.parsed.x.toFixed(2)}` },
         },
       },
     },
@@ -135,7 +121,6 @@ function scenarioChart(canvas, encoderKey, metricKey) {
 }
 
 function factoryFor(id) {
-  if (id === 'ov') return (c) => overviewChart(c);
   const match = id.match(/^sc-(.+)-([15])$/);
   return match ? (c) => scenarioChart(c, match[1], match[2]) : null;
 }
@@ -201,14 +186,39 @@ for (const seg of document.querySelectorAll('.seg')) {
   }
 }
 
+// Overview: one chart, switched between stage x metric.
+const overviewSeg = document.querySelector('#panel-overview .seg');
+function redrawOverview() {
+  const button = overviewSeg && overviewSeg.querySelector('button.on');
+  if (!button) return;
+  const canvas = document.getElementById('pts');
+  const existing = charts.get('pts');
+  if (existing) { existing.destroy(); charts.delete('pts'); }
+  if (canvas && canvas.offsetParent) {
+    charts.set('pts', dotPlot(canvas, button.dataset.stage, button.dataset.metric));
+  }
+}
+if (overviewSeg) {
+  for (const button of overviewSeg.querySelectorAll('button')) {
+    button.addEventListener('click', () => {
+      for (const other of overviewSeg.querySelectorAll('button')) {
+        other.classList.toggle('on', other === button);
+      }
+      redrawOverview();
+    });
+  }
+}
+
 // Redraw when the colour scheme changes.
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
   for (const chart of charts.values()) chart.destroy();
   charts.clear();
   const active = panels.find((panel) => !panel.hidden);
   ensurePanel(active);
+  if (active && active.id === 'panel-overview') redrawOverview();
 });
 
 const wanted = decodeURIComponent(location.hash.slice(1));
 const fromHash = tabs.find((tab) => tab.dataset.tab === wanted);
 if (fromHash) select(fromHash); else ensurePanel(document.getElementById('panel-overview'));
+redrawOverview();

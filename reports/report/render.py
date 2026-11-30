@@ -73,24 +73,28 @@ def build_context(baseline: dict, grf: dict) -> dict:
     metrics = [{"key": key, "label": label, "field": field}
                for field, key, label in METRICS]
 
-    overview_rows = []
-    for name in encoders:
-        base = baseline["encoders"].get(name)
-        if base is None:
-            continue
-        short = SHORT_NAMES.get(name, name)
-        base_e2e = next(iter(base["e2e"].values()))
-        for field, key, label in METRICS:
-            scenario, item = best_scenario(grf["encoders"].get(name, {}), field)
-            overview_rows.append({
-                "label": f"{short} · acc@{key}",
-                "metric": key,
-                "encoder": name,
-                "short": short,
-                "scenario": scenario or "",
-                "baseline": base_e2e.get(field),
-                "grf": item.get(field) if item else None,
-            })
+    points: dict[str, list[dict]] = {}
+    for stage in ("retrieval", "e2e"):
+        for field, key, _label in METRICS:
+            cells = []
+            for name in encoders:
+                base = baseline["encoders"].get(name)
+                entry = grf["encoders"].get(name)
+                short = SHORT_NAMES.get(name, name)
+                if base is not None:
+                    source = base["retrieval"] if stage == "retrieval"                         else next(iter(base["e2e"].values()))
+                    value = source.get(field)
+                    if isinstance(value, (int, float)):
+                        cells.append({"y": "baseline", "x": short, "v": value})
+                if entry is None:
+                    continue
+                source = entry.get("retrieval", {}) if stage == "retrieval"                     else e2e_by_scenario(entry)
+                for scenario in SCENARIO_ORDER:
+                    item = source.get(scenario)
+                    value = item.get(field) if item else None
+                    if isinstance(value, (int, float)):
+                        cells.append({"y": scenario, "x": short, "v": value})
+            points[f"{stage}-{key}"] = cells
     panels = []
     for name in encoders:
         base = baseline["encoders"].get(name)
@@ -138,7 +142,8 @@ def build_context(baseline: dict, grf: dict) -> dict:
         "n": primary_n(baseline) or "—",
         "encoders": encoders,
         "metrics": metrics,
-        "overview_rows": overview_rows,
+        "points": points,
+        "scenario_order": ("baseline",) + tuple(SCENARIO_ORDER),
         "panels": panels,
         "tabs": [{"key": slug(name), "name": name} for name in encoders],
         "summary": summary,
@@ -146,8 +151,10 @@ def build_context(baseline: dict, grf: dict) -> dict:
         "style_version": digest("style.css"),
         "app_version": digest("app.js"),
         "chart_data": {
-            "overview": overview_rows,
+            "points": points,
             "scenarios": {p["key"]: p["scenarios"] for p in panels if p["scenarios"]},
+            "encoders": [SHORT_NAMES.get(name, name) for name in encoders],
+            "order": ["baseline"] + list(SCENARIO_ORDER),
         },
     }
 
