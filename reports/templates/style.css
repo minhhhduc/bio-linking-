@@ -182,7 +182,7 @@ figure.chart[hidden] { display: none; }
 
 /* Before -> after: one hue, two shades, dots on a shared 0-100 scale. */
 :root { --series-a-soft: #9db0f3; }
-@media (prefers-color-scheme: dark) { :root { --series-a-soft: #33437a; } }
+@media (prefers-color-scheme: dark) { :root { --series-a-soft: #8b9de6; } }
 .chart-row.dumbrow { grid-template-columns: 200px 1fr 64px; align-items: center; }
 .plot.dumb { position: relative; height: 22px; padding-right: 0; }
 .plot.dumb::before { display: none; }
@@ -226,3 +226,17 @@ figure.chart[hidden] { display: none; }
   .chart-row.dumbrow { grid-template-columns: 1fr; row-gap: 4px; }
   .readout { text-align: left; }
 }
+
+/* Chart.js canvases */
+.canvas-wrap { position: relative; height: 230px; margin: 4px 0 8px; }
+.canvas-wrap.tall { height: 380px; }
+.legend-static {
+  display: flex; gap: 16px; flex-wrap: wrap;
+  margin: 0 0 10px; color: var(--muted); font-size: 13px;
+}
+.legend-static .sw {
+  display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px;
+}
+.legend-static .sw.a { background: var(--series-a-soft); }
+.legend-static .sw.b { background: var(--series-a); }
+.legend-static .muted { color: var(--faint); }
