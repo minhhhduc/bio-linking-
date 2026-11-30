@@ -1,0 +1,57 @@
+{% macro num_cell(value, cls='') -%}
+<td class="num {{ cls }}">{% if value is number %}{{ '%.2f'|format(value) }}{% endif %}</td>
+{%- endmacro %}
+
+{% macro head_row(cells) -%}
+<thead><tr>{% for label, cls in cells %}<th scope="col" class="{{ cls }}">{{ label }}</th>{% endfor %}</tr></thead>
+{%- endmacro %}
+
+{% macro baseline_table(rows) %}
+<table class="results">
+  <caption>Baseline — ranking và reranking</caption>
+  {{ head_row([("Label",""),("n","num"),("acc@1","num"),("acc@5","num"),("reranking acc@1","num"),("reranking acc@5","num")]) }}
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <th scope="row">{{ r.label }}</th>
+      <td class="num dim">{{ r.n }}</td>
+      {{ num_cell(r.r1) }}{{ num_cell(r.r5) }}{{ num_cell(r.e1) }}{{ num_cell(r.e5) }}
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endmacro %}
+
+{% macro grf_table(rows) %}
+<table class="results">
+  <caption>GRF — từng kịch bản</caption>
+  {{ head_row([("Scenario","scenario"),("n","num"),("acc@1","num"),("acc@5","num"),("reranking acc@1","num"),("reranking acc@5","num"),("fail","num")]) }}
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <th scope="row" class="scenario">{{ r.scenario }}</th>
+      <td class="num dim">{{ r.n }}</td>
+      {{ num_cell(r.r1) }}{{ num_cell(r.r5) }}{{ num_cell(r.e1) }}{{ num_cell(r.e5) }}
+      <td class="num dim">{{ r.fail }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endmacro %}
+
+{% macro summary_table(rows, tops) %}
+<table class="results">
+  <caption>Baseline theo encoder — gạch chân là giá trị tốt nhất mỗi cột</caption>
+  {{ head_row([("Encoder",""),("Baseline ranking@1","num"),("Baseline reranking@1","num"),("Baseline reranking@5","num")]) }}
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <th scope="row">{{ r.name }}<span class="dataset">{{ r.dataset }}</span></th>
+      {{ num_cell(r.retr, "win" if r.retr == tops.retr else "") }}
+      {{ num_cell(r.e1, "win" if r.e1 == tops.e1 else "") }}
+      {{ num_cell(r.e5, "win" if r.e5 == tops.e5 else "") }}
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endmacro %}

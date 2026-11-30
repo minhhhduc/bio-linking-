@@ -1,91 +1,7 @@
-{% macro num_cell(value, cls='') -%}
-<td class="num {{ cls }}">{% if value is number %}{{ '%.2f'|format(value) }}{% endif %}</td>
-{%- endmacro %}
-
-{% macro head_row(cells) -%}
-<thead><tr>{% for label, cls in cells %}<th scope="col" class="{{ cls }}">{{ label }}</th>{% endfor %}</tr></thead>
-{%- endmacro %}
-
-{% macro baseline_table(rows) %}
-<table class="results">
-  <caption>Baseline — ranking và reranking</caption>
-  {{ head_row([("Label",""),("n","num"),("acc@1","num"),("acc@5","num"),("reranking acc@1","num"),("reranking acc@5","num")]) }}
-  <tbody>
-  {% for r in rows %}
-    <tr>
-      <th scope="row">{{ r.label }}</th>
-      <td class="num dim">{{ r.n }}</td>
-      {{ num_cell(r.r1) }}{{ num_cell(r.r5) }}{{ num_cell(r.e1) }}{{ num_cell(r.e5) }}
-    </tr>
-  {% endfor %}
-  </tbody>
-</table>
-{% endmacro %}
-
-{% macro grf_table(rows) %}
-<table class="results">
-  <caption>GRF — từng kịch bản</caption>
-  {{ head_row([("Scenario","scenario"),("n","num"),("acc@1","num"),("acc@5","num"),("reranking acc@1","num"),("reranking acc@5","num"),("fail","num")]) }}
-  <tbody>
-  {% for r in rows %}
-    <tr>
-      <th scope="row" class="scenario">{{ r.scenario }}</th>
-      <td class="num dim">{{ r.n }}</td>
-      {{ num_cell(r.r1) }}{{ num_cell(r.r5) }}{{ num_cell(r.e1) }}{{ num_cell(r.e5) }}
-      <td class="num dim">{{ r.fail }}</td>
-    </tr>
-  {% endfor %}
-  </tbody>
-</table>
-{% endmacro %}
-
-{% macro summary_table(rows, tops) %}
-<table class="results">
-  <caption>Baseline theo encoder — gạch chân là giá trị tốt nhất mỗi cột</caption>
-  {{ head_row([("Encoder",""),("Baseline ranking@1","num"),("Baseline reranking@1","num"),("Baseline reranking@5","num")]) }}
-  <tbody>
-  {% for r in rows %}
-    <tr>
-      <th scope="row">{{ r.name }}<span class="dataset">{{ r.dataset }}</span></th>
-      {{ num_cell(r.retr, "win" if r.retr == tops.retr else "") }}
-      {{ num_cell(r.e1, "win" if r.e1 == tops.e1 else "") }}
-      {{ num_cell(r.e5, "win" if r.e5 == tops.e5 else "") }}
-    </tr>
-  {% endfor %}
-  </tbody>
-</table>
-{% endmacro %}
-
-<!doctype html>
-<html lang="vi">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
-<title>Kết quả thực nghiệm — GRF entity linking</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@500;600&display=swap">
-<link rel="stylesheet" href="style.css?v={{ style_version }}">
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" integrity="sha384-JUh163oCRItcbPme8pYnROHQMC6fNKTBWtRG3I3I0erJkzNgL7uxKlNwcrcFKeqF" crossorigin="anonymous"></script>
-<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js" integrity="sha384-y49Zu59jZHJL/PLKgZPv3k2WI9c0Yp3pWB76V8OBVCb0QBKS8l4Ff3YslzHVX76Y" crossorigin="anonymous"></script>
-<script id="report-data" type="application/json">{{ chart_data | tojson }}</script>
-<script src="app.js?v={{ app_version }}" defer></script>
-</head>
-<body>
-<main>
-<header class="masthead">
-  <h1>Kết quả thực nghiệm — GRF cho biomedical entity linking</h1>
-  <p class="standfirst">{{ panels|length }} encoder, baseline và mười kịch bản GRF. Số liệu đọc trực tiếp từ <code>result/baseline.json</code> và <code>result/grf.json</code>, không qua bước tính lại.</p>
-  <p class="meta">Sinh lúc {{ generated }} · R@k và acc@k trên bộ gold {{ n }} mẫu (trừ encoder ghi “original (not translated)”)</p>
-</header>
-
-<nav class="tabs" aria-label="Chế độ xem">
-  <button type="button" id="tab-overview" class="tab current" data-tab="overview">So sánh</button>
-  <button type="button" id="tab-detail" class="tab" data-tab="detail">Chi tiết</button>
-</nav>
-
-<section class="panel" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
+{% extends "base.html.j2" %}
+{% import "macros.html.j2" as m %}
+{% block content %}
+<section class="panel" id="panel-overview">
   <div class="seg" role="group" aria-label="Chỉ số">
     <button class="on" data-stage="retrieval" data-metric="1">ranking acc@1</button>
     <button data-stage="retrieval" data-metric="5">ranking acc@5</button>
@@ -93,7 +9,7 @@
     <button data-stage="e2e" data-metric="5">reranking acc@5</button>
   </div>
   <figure class="chart">
-    <figcaption><strong>Tổng hợp mọi encoder.</strong> Bộ đã dịch (n=959) và bộ gốc không dịch (n=3.686) là hai bộ dữ liệu khác nhau — đường ở đây để so xu hướng, không so trực tiếp giá trị giữa hai bộ.</figcaption>
+    <figcaption><strong>Tổng hợp mọi encoder.</strong> Bộ đã dịch (n=959) và bộ gốc không dịch (n=3.686) là hai bộ dữ liệu khác nhau — để so xu hướng, không so trực tiếp giá trị giữa hai bộ.</figcaption>
     <div class="canvas-wrap tall"><canvas id="pts-all" role="img" aria-label="Tổng hợp mọi encoder"></canvas></div>
   </figure>
   {% for g in groups %}
@@ -104,49 +20,7 @@
   {% endfor %}
   <details class="tables">
     <summary>Bảng baseline theo encoder</summary>
-    {{ summary_table(summary, tops) }}
+    {{ m.summary_table(summary, tops) }}
   </details>
 </section>
-
-<section class="panel" id="panel-detail" role="tabpanel" aria-labelledby="tab-detail" hidden>
-  <label class="picker">Model
-    <select id="encoder-picker">
-      {% for tab in tabs %}
-      <option value="{{ tab.key }}">{{ tab.name }}</option>
-      {% endfor %}
-    </select>
-  </label>
-  <div id="detail-body"></div>
-</section>
-
-{% for p in panels %}
-<section class="panel" id="panel-{{ p.key }}" role="tabpanel" aria-labelledby="tab-{{ p.key }}" hidden>
-  <h2>{{ p.name }}</h2>
-  <span class="dataset">{{ p.dataset }}</span>
-  {% if p.scenarios %}
-  <div class="seg" role="group" aria-label="Chỉ số">
-    <button class="on" data-metric="1">acc@1</button>
-    <button data-metric="5">acc@5</button>
-  </div>
-  {% for m in metrics %}
-  <figure class="chart" data-metric="{{ m.key }}"{% if not loop.first %} hidden{% endif %}>
-    <figcaption>{{ m.label }} theo từng kịch bản GRF, xếp giảm dần.</figcaption>
-    <div class="canvas-wrap tall"><canvas id="sc-{{ p.key }}-{{ m.key }}" role="img" aria-label="{{ m.label }} của các kịch bản GRF"></canvas></div>
-  </figure>
-  {% endfor %}
-  {% endif %}
-  {% if p.baseline_rows or p.grf_rows %}
-  <details class="tables">
-    <summary>Bảng số liệu đầy đủ</summary>
-    {% if p.baseline_rows %}{{ baseline_table(p.baseline_rows) }}{% endif %}
-    {% if p.grf_rows %}{{ grf_table(p.grf_rows) }}{% endif %}
-  </details>
-  {% endif %}
-</section>
-{% endfor %}
-
-<footer>Trục chung 0–100. Bảng số liệu đầy đủ ở mục mở rộng.</footer>
-</main>
-<div class="tooltip" id="tip" role="status" aria-live="polite"></div>
-</body>
-</html>
+{% endblock %}

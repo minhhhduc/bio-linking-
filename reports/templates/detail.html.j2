@@ -1,0 +1,33 @@
+{% extends "base.html.j2" %}
+{% import "macros.html.j2" as m %}
+{% block title %}{{ panel.name }} — Bio Linking kết quả thực nghiệm{% endblock %}
+{% block content %}
+<section class="panel" id="panel-detail">
+  <label class="picker">Model
+    <select id="model-picker">
+      {% for p in panels %}
+      <option value="chi-tiet-{{ p.key }}.html"{% if p.key == panel.key %} selected{% endif %}>{{ p.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <h2>{{ panel.name }}</h2>
+  <span class="dataset">{{ panel.dataset }}</span>
+  <div class="seg" role="group" aria-label="Chỉ số">
+    <button class="on" data-metric="1">acc@1</button>
+    <button data-metric="5">acc@5</button>
+  </div>
+  {% for m in metrics %}
+  <figure class="chart" data-metric="{{ m.key }}"{% if m.key != '1' %} hidden{% endif %}>
+    <figcaption>{{ m.label }} theo từng kịch bản GRF, xếp giảm dần.</figcaption>
+    <div class="canvas-wrap tall"><canvas id="sc-{{ panel.key }}-{{ m.key }}" role="img" aria-label="{{ m.label }}"></canvas></div>
+  </figure>
+  {% endfor %}
+  {% if panel.baseline_rows or panel.grf_rows %}
+  <details class="tables">
+    <summary>Bảng số liệu đầy đủ</summary>
+    {% if panel.baseline_rows %}{{ m.baseline_table(panel.baseline_rows) }}{% endif %}
+    {% if panel.grf_rows %}{{ m.grf_table(panel.grf_rows) }}{% endif %}
+  </details>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,6 +1,5 @@
 /* global Chart, ChartDataLabels */
-// Tabs (roving focus), the acc@1/acc@5 switch, and the two Chart.js views.
-// Chart.js and its datalabels plugin arrive from the page's <script> tags.
+// Multi-page: index.html draws the comparison; chi-tiet-<model>.html draws one model.
 
 const DATA = JSON.parse(document.getElementById('report-data').textContent);
 Chart.register(ChartDataLabels);
@@ -153,75 +152,15 @@ function ensurePanel(panel) {
   });
 }
 
-// Navigation: "So sánh" and "Chi tiết"; the model picker lives inside Chi tiết.
-const panels = Array.from(document.querySelectorAll('[role="tabpanel"]'));
-const overviewButton = document.getElementById('tab-overview');
-const detailButton = document.getElementById('tab-detail');
-const detailPanel = document.getElementById('panel-detail');
-const detailBody = document.getElementById('detail-body');
-const picker = document.getElementById('encoder-picker');
-
-function modelPanel(key) {
-  return document.getElementById('panel-' + key);
-}
-
-function mountModel(key) {
-  const panel = modelPanel(key);
-  if (!panel || !detailBody) return;
-  panel.hidden = false;
-  detailBody.replaceChildren(panel);
-  ensurePanel(panel);
-}
-
-function show(key, { updateHash = true } = {}) {
-  const isOverview = key === 'overview';
-  const modelKey = isOverview ? null : key;
-  for (const panel of panels) panel.hidden = true;
-  if (isOverview) {
-    document.getElementById('panel-overview').hidden = false;
-    if (detailPanel) detailPanel.hidden = true;
-  } else if (detailPanel) {
-    detailPanel.hidden = false;
-    mountModel(modelKey);
-  }
-  overviewButton.classList.toggle('current', isOverview);
-  detailButton.classList.toggle('current', !isOverview);
-  if (picker && picker.value !== key && detailPanel && !isOverview) picker.value = key;
-  if (updateHash && history.replaceState) history.replaceState(null, '', '#' + key);
-  const active = isOverview ? document.getElementById('panel-overview') : detailBody;
-  if (active) ensurePanel(active);
-}
-
-overviewButton.addEventListener('click', () => show('overview'));
-detailButton.addEventListener('click', () => {
-  const key = picker ? picker.value : 'overview';
-  show(key || 'overview');
-});
-if (picker) picker.addEventListener('change', () => show(picker.value));
-
-// Metric switch inside an encoder tab.
-for (const seg of document.querySelectorAll('.seg')) {
-  const panel = seg.closest('.panel');
-  for (const button of seg.querySelectorAll('button')) {
-    button.addEventListener('click', () => {
-      for (const other of seg.querySelectorAll('button')) {
-        other.classList.toggle('on', other === button);
-      }
-      for (const figure of panel.querySelectorAll('figure[data-metric]')) {
-        figure.hidden = figure.dataset.metric !== button.dataset.metric;
-      }
-      ensurePanel(panel);
-    });
-  }
-}
-
-// Overview: one chart, switched between stage x metric.
+// Index page: comparison charts, switched by stage x metric.
 const overviewSeg = document.querySelector('#panel-overview .seg');
 function redrawOverview() {
   const button = overviewSeg && overviewSeg.querySelector('button.on');
   if (!button) return;
   const targets = [];
-  if (DATA.summary_group) targets.push({ id: 'pts-all', encoders: DATA.encoders || [], points: DATA.summary_group.points });
+  if (DATA.summary_group) {
+    targets.push({ id: 'pts-all', encoders: DATA.encoders || [], points: DATA.summary_group.points });
+  }
   for (const group of DATA.groups || []) {
     targets.push({ id: `pts-${group.key}`, encoders: group.encoders, points: group.points });
   }
@@ -230,7 +169,7 @@ function redrawOverview() {
   }
   for (const target of targets) {
     const canvas = document.getElementById(target.id);
-    if (canvas && canvas.offsetParent) {
+    if (canvas) {
       charts.set(target.id, lineChart(canvas, target.encoders, target.points,
                                       button.dataset.stage, button.dataset.metric));
     }
@@ -245,17 +184,43 @@ if (overviewSeg) {
       redrawOverview();
     });
   }
+  redrawOverview();
 }
 
-// Redraw when the colour scheme changes.
+// Detail page: one model, picker navigates between pages.
+const picker = document.getElementById('model-picker');
+if (picker) {
+  picker.addEventListener('change', () => { location.href = picker.value; });
+}
+
+const detailSeg = document.querySelector('#panel-detail .seg');
+if (detailSeg) {
+  const first = document.querySelector('canvas[id^="sc-"]');
+  const key = first ? first.id.replace(/^sc-/, '').replace(/-[15]$/, '') : null;
+  const draw = (metric) => {
+    for (const [id, chart] of charts) {
+      if (id.startsWith('sc-')) { chart.destroy(); charts.delete(id); }
+    }
+    const canvas = key && document.getElementById(`sc-${key}-${metric}`);
+    if (canvas) charts.set(canvas.id, scenarioChart(canvas, key, metric));
+  };
+  for (const button of detailSeg.querySelectorAll('button')) {
+    button.addEventListener('click', () => {
+      for (const other of detailSeg.querySelectorAll('button')) {
+        other.classList.toggle('on', other === button);
+      }
+      for (const figure of document.querySelectorAll('figure[data-metric]')) {
+        figure.hidden = figure.dataset.metric !== button.dataset.metric;
+      }
+      draw(button.dataset.metric);
+    });
+  }
+  draw('1');
+}
+
+// Redraw on colour-scheme change.
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
   for (const chart of charts.values()) chart.destroy();
   charts.clear();
-  const active = panels.find((panel) => !panel.hidden);
-  ensurePanel(active);
-  if (active && active.id === 'panel-overview') redrawOverview();
+  redrawOverview();
 });
-
-const initial = decodeURIComponent(location.hash.slice(1)) || 'overview';
-show(initial, { updateHash: false });
-redrawOverview();
