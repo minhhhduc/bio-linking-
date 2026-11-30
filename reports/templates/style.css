@@ -242,3 +242,25 @@ figure.chart[hidden] { display: none; }
 .legend-static .muted { color: var(--faint); }
 :root { --enc-1: #2563eb; --enc-2: #b45309; --enc-3: #0d7a56; --enc-4: #7c3aed; }
 @media (prefers-color-scheme: dark) { :root { --enc-1: #5a78e8; --enc-2: #c98a2e; --enc-3: #4aa676; --enc-4: #9a7fe8; } }
+.tabs { align-items: center; }
+.tab {
+  appearance: none; border: 0; background: transparent; cursor: pointer;
+  padding: 8px 14px; border-radius: 8px;
+  font: 500 14px/1.2 "IBM Plex Sans", system-ui, sans-serif; color: var(--muted);
+}
+.tab:hover { color: var(--ink); background: var(--row); }
+.tab.current { color: var(--tab-active); background: var(--row); }
+.tab:focus-visible { outline: 2px solid var(--series-a); outline-offset: 2px; }
+.picker { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+.picker select {
+  appearance: none; background: var(--panel); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 8px;
+  padding: 6px 28px 6px 10px; max-width: 46vw;
+  font: 500 13px/1.2 "IBM Plex Sans", system-ui, sans-serif;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+                    linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 15px) 52%, calc(100% - 10px) 52%;
+  background-size: 5px 5px, 5px 5px; background-repeat: no-repeat;
+}
+.picker select:focus-visible { outline: 2px solid var(--series-a); outline-offset: 2px; }
+@media (max-width: 720px) { .picker { margin-left: 0; width: 100%; } .picker select { max-width: 100%; flex: 1; } }

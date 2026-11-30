@@ -153,35 +153,28 @@ function ensurePanel(panel) {
   });
 }
 
-// Tabs.
-const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+// Navigation: one "So sánh" button plus a select, so ten models still fit.
 const panels = Array.from(document.querySelectorAll('[role="tabpanel"]'));
+const overviewButton = document.getElementById('tab-overview');
+const picker = document.getElementById('encoder-picker');
 
-function select(tab, { focus = false } = {}) {
-  for (const other of tabs) {
-    const active = other === tab;
-    other.setAttribute('aria-selected', String(active));
-    other.tabIndex = active ? 0 : -1;
+function show(key, { updateHash = true } = {}) {
+  const target = key === 'overview' ? 'panel-overview' : `panel-${key}`;
+  for (const panel of panels) panel.hidden = panel.id !== target;
+  overviewButton.classList.toggle('current', key === 'overview');
+  if (picker && picker.value !== key) {
+    picker.value = Array.from(picker.options).some((o) => o.value === key) ? key : 'overview';
   }
-  for (const panel of panels) panel.hidden = panel.id !== tab.getAttribute('aria-controls');
-  if (focus) tab.focus();
-  if (history.replaceState) history.replaceState(null, '', '#' + tab.dataset.tab);
-  ensurePanel(document.getElementById(tab.getAttribute('aria-controls')));
+  if (updateHash && history.replaceState) history.replaceState(null, '', '#' + key);
+  const active = document.getElementById(target);
+  if (active) ensurePanel(active);
 }
 
-for (const tab of tabs) {
-  tab.tabIndex = tab.getAttribute('aria-selected') === 'true' ? 0 : -1;
-  tab.addEventListener('click', () => select(tab));
-  tab.addEventListener('keydown', (event) => {
-    const i = tabs.indexOf(tab);
-    const next =
-      event.key === 'ArrowRight' ? tabs[(i + 1) % tabs.length] :
-      event.key === 'ArrowLeft' ? tabs[(i - 1 + tabs.length) % tabs.length] :
-      event.key === 'Home' ? tabs[0] :
-      event.key === 'End' ? tabs[tabs.length - 1] : null;
-    if (next) { event.preventDefault(); select(next, { focus: true }); }
-  });
-}
+overviewButton.addEventListener('click', () => show('overview'));
+if (picker) picker.addEventListener('change', () => show(picker.value));
+
+const wanted = decodeURIComponent(location.hash.slice(1)) || 'overview';
+show(wanted, { updateHash: false });
 
 // Metric switch inside an encoder tab.
 for (const seg of document.querySelectorAll('.seg')) {
@@ -240,7 +233,4 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
   if (active && active.id === 'panel-overview') redrawOverview();
 });
 
-const wanted = decodeURIComponent(location.hash.slice(1));
-const fromHash = tabs.find((tab) => tab.dataset.tab === wanted);
-if (fromHash) select(fromHash); else ensurePanel(document.getElementById('panel-overview'));
 redrawOverview();

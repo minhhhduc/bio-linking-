@@ -80,11 +80,16 @@
   <p class="meta">Sinh lúc {{ generated }} · R@k và acc@k trên bộ gold {{ n }} mẫu (trừ encoder ghi “original (not translated)”)</p>
 </header>
 
-<nav class="tabs" role="tablist" aria-label="Chế độ xem">
-  <button role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true" data-tab="overview">So sánh</button>
-  {% for tab in tabs %}
-  <button role="tab" id="tab-{{ tab.key }}" aria-controls="panel-{{ tab.key }}" aria-selected="false" data-tab="{{ tab.key }}">{{ tab.name }}</button>
-  {% endfor %}
+<nav class="tabs" aria-label="Chế độ xem">
+  <button type="button" id="tab-overview" class="tab current" data-tab="overview">So sánh</button>
+  <label class="picker">Model
+    <select id="encoder-picker">
+      <option value="overview">— chọn —</option>
+      {% for tab in tabs %}
+      <option value="{{ tab.key }}">{{ tab.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
 </nav>
 
 <section class="panel" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
