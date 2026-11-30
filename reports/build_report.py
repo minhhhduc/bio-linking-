@@ -1,6 +1,11 @@
 """Build the static results page from ``result/*.json``.
 
-Stdlib only: reads the two result files, writes one self-contained HTML file.
+Three files, one job each:
+
+* ``reports/templates/index.html`` - the page shell (placeholders only)
+* ``reports/templates/style.css``  - the stylesheet, served next to the page
+* this script                       - renders the tables and writes ``_site/``
+
 Run by the Pages workflow; can also be run by hand:
 
     python reports/build_report.py --out reports/_site
@@ -9,11 +14,14 @@ Run by the Pages workflow; can also be run by hand:
 from __future__ import annotations
 
 import argparse
+import datetime
 import html
 import json
+import shutil
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+TEMPLATES = ROOT / "reports" / "templates"
 
 
 def load(name: str) -> dict:
@@ -21,33 +29,34 @@ def load(name: str) -> dict:
         return json.load(handle)
 
 
-def fmt(value) -> str:
-    return f"{value:.2f}" if isinstance(value, (int, float)) else html.escape(str(value))
+def esc(value) -> str:
+    return html.escape(str(value), quote=True)
 
 
-def metric(value, *, bars: bool = True) -> str:
-    """A value with a thin magnitude bar (0-100), both in one table cell."""
+def num(value, *, win: bool = False, bar: bool = True) -> str:
+    """A metric cell: mono value, a thin magnitude rule, optional best mark."""
     if not isinstance(value, (int, float)):
-        return f"<td>{html.escape(str(value))}</td>"
+        return f'<td class="num">{esc(value)}</td>'
     width = max(0.0, min(100.0, float(value)))
-    bar = (
-        f'<span class="bar" aria-hidden="true"><span style="width:{width:.1f}%"></span></span>'
-        if bars
+    rule = (
+        f'<span class="rule" aria-hidden="true"><i style="width:{width:.1f}%"></i></span>'
+        if bar
         else ""
     )
-    return f'<td class="num">{value:.2f}{bar}</td>'
+    return f'<td class="num{" win" if win else ""}">{value:.2f}{rule}</td>'
 
 
-def head(columns: list[str]) -> str:
-    cells = "".join(f'<th scope="col">{html.escape(c)}</th>' for c in columns)
+def head(columns: list[tuple[str, str]]) -> str:
+    cells = "".join(
+        f'<th scope="col" class="{kind}">{esc(label)}</th>' for label, kind in columns
+    )
     return f"<thead><tr>{cells}</tr></thead>"
 
 
-def baseline_section(entry: dict) -> str:
+def baseline_table(entry: dict) -> str:
     retrieval = entry["retrieval"]
     e2e = next(iter(entry["e2e"].values()))
     labels = ["ALL"] + [label for label in retrieval.get("by_label", {}) if label != "ALL"]
-
     rows = []
     for label in labels:
         if label == "ALL":
@@ -57,161 +66,92 @@ def baseline_section(entry: dict) -> str:
             e = e2e.get("by_label", {}).get(label, {})
         rows.append(
             "<tr>"
-            f'<th scope="row">{html.escape(label)}</th>'
-            f'<td class="num">{r.get("n", "")}</td>'
-            + metric(r.get("acc@1 %"))
-            + metric(r.get("acc@5 %"))
-            + metric(e.get("acc@1 %"))
-            + metric(e.get("acc@5 %"))
+            f'<th scope="row">{esc(label)}</th>'
+            f'<td class="num dim">{r.get("n", "")}</td>'
+            + num(r.get("acc@1 %"))
+            + num(r.get("acc@5 %"))
+            + num(e.get("acc@1 %"))
+            + num(e.get("acc@5 %"))
             + "</tr>"
         )
     return (
         '<table class="results">'
-        "<caption>Baseline — retrieval vs. end-to-end</caption>"
-        + head(["Label", "n", "R@1 acc", "R@5 acc", "E2E acc@1", "E2E acc@5"])
-        + "<tbody>"
-        + "".join(rows)
-        + "</tbody></table>"
+        "<caption>Baseline — truy xuất và end-to-end</caption>"
+        + head([("Label", ""), ("n", "dim"), ("R@1", "num"),
+                ("R@5", "num"), ("E2E@1", "num"), ("E2E@5", "num")])
+        + "<tbody>" + "".join(rows) + "</tbody></table>"
     )
 
 
-def grf_section(entry: dict) -> str:
-    retrieval = entry["retrieval"]
-    e2e = entry["e2e"]
-    scenarios = sorted(retrieval)
+def grf_table(entry: dict) -> str:
+    retrieval, e2e = entry["retrieval"], entry["e2e"]
     rows = []
-    for scenario in scenarios:
+    for scenario in sorted(retrieval):
         r = retrieval[scenario]
         e = e2e.get(scenario, {})
         failures = e.get("failures")
         rows.append(
             "<tr>"
-            f'<th scope="row">{html.escape(scenario)}</th>'
-            f'<td class="num">{r.get("n", "")}</td>'
-            + metric(r.get("acc@1 %"))
-            + metric(r.get("acc@5 %"))
-            + metric(e.get("acc@1 %"))
-            + metric(e.get("acc@5 %"))
-            + f'<td class="num">{"" if failures is None else failures}</td>'
+            f'<th scope="row" class="scenario">{esc(scenario)}</th>'
+            f'<td class="num dim">{r.get("n", "")}</td>'
+            + num(r.get("acc@1 %"))
+            + num(r.get("acc@5 %"))
+            + num(e.get("acc@1 %"))
+            + num(e.get("acc@5 %"))
+            + f'<td class="num dim">{"" if failures is None else failures}</td>'
             + "</tr>"
         )
     return (
         '<table class="results">'
-        "<caption>GRF — retrieval vs. end-to-end, per scenario</caption>"
-        + head(["Scenario", "n", "R@1 acc", "R@5 acc", "E2E acc@1", "E2E acc@5", "fail"])
-        + "<tbody>"
-        + "".join(rows)
-        + "</tbody></table>"
+        "<caption>GRF — từng kịch bản</caption>"
+        + head([("Scenario", "scenario"), ("n", "dim"), ("R@1", "num"),
+                ("R@5", "num"), ("E2E@1", "num"), ("E2E@5", "num"), ("fail", "dim")])
+        + "<tbody>" + "".join(rows) + "</tbody></table>"
     )
 
 
-def summary_row(name: str, base: dict, grf: dict) -> str:
-    b_ret = base["retrieval"]
-    b_e2e = next(iter(base["e2e"].values()))
-    grf_e2e = grf["e2e"]
-    best_scenario, best = None, None
-    for scenario, entry in grf_e2e.items():
-        if best is None or entry.get("acc@1 %", -1) > best.get("acc@1 %", -1):
-            best_scenario, best = scenario, entry
-    best_cell = (
-        f"{html.escape(best_scenario)}<br><strong>{best.get('acc@1 %', 0):.2f}</strong>"
-        if best
-        else ""
-    )
+def summary(baseline: dict, grf: dict, encoders: list[str]) -> str:
+    prepared = []
+    columns: dict[str, list[float]] = {"retr": [], "e2e1": [], "e2e5": []}
+    for name in encoders:
+        base = baseline["encoders"].get(name)
+        if base is None:
+            continue
+        b_ret = base["retrieval"].get("acc@1 %")
+        b_e2e = next(iter(base["e2e"].values()))
+        b_e1, b_e5 = b_e2e.get("acc@1 %"), b_e2e.get("acc@5 %")
+        best_scenario, best = None, None
+        for scenario, item in grf["encoders"].get(name, {}).get("e2e", {}).items():
+            if best is None or item.get("acc@1 %", -1) > best.get("acc@1 %", -1):
+                best_scenario, best = scenario, item
+        prepared.append((name, base.get("dataset", ""), b_ret, b_e1, b_e5, best_scenario, best))
+        for key, value in (("retr", b_ret), ("e2e1", b_e1), ("e2e5", b_e5)):
+            if isinstance(value, (int, float)):
+                columns[key].append(value)
+    tops = {key: max(values) if values else None for key, values in columns.items()}
+
+    rows = []
+    for name, dataset, b_ret, b_e1, b_e5, best_scenario, best in prepared:
+        best_value = best.get("acc@1 %") if best else None
+        rows.append(
+            "<tr>"
+            f'<th scope="row"><span class="encoder">{esc(name)}</span>'
+            f'<span class="dataset">{esc(dataset)}</span></th>'
+            + num(b_ret, win=b_ret == tops["retr"])
+            + num(b_e1, win=b_e1 == tops["e2e1"])
+            + num(b_e5, win=b_e5 == tops["e2e5"])
+            + f'<td class="best"><span class="scenario">{esc(best_scenario or "")}</span>'
+              f'<span class="bestnum">{"" if best_value is None else f"{best_value:.2f}"}</span></td>'
+            + "</tr>"
+        )
     return (
-        "<tr>"
-        f'<th scope="row">{html.escape(name)}</th>'
-        + metric(b_ret.get("acc@1 %"))
-        + metric(b_e2e.get("acc@1 %"))
-        + metric(b_e2e.get("acc@5 %"))
-        + f'<td class="best">{best_cell}</td>'
-        + "</tr>"
+        '<table class="results summary">'
+        "<caption>So sánh encoder — baseline và kịch bản GRF tốt nhất</caption>"
+        + head([("Encoder", ""), ("Baseline R@1", "num"),
+                ("Baseline E2E@1", "num"), ("Baseline E2E@5", "num"),
+                ("GRF tốt nhất", "best")])
+        + "<tbody>" + "".join(rows) + "</tbody></table>"
     )
-
-
-TEMPLATE = """<!doctype html>
-<html lang="vi">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kết quả thực nghiệm — GRF entity linking</title>
-<style>
-  :root {{
-    color-scheme: light dark;
-    --surface: #ffffff;
-    --surface-muted: #f4f5f7;
-    --ink: #1b1f24;
-    --ink-muted: #5b6470;
-    --line: #e3e6ea;
-    --accent: #2563eb;
-    --track: #e8ebf0;
-  }}
-  @media (prefers-color-scheme: dark) {{
-    :root {{
-      --surface: #14171b;
-      --surface-muted: #1b1f24;
-      --ink: #e8eaed;
-      --ink-muted: #a3abb5;
-      --line: #2a2f36;
-      --accent: #7aa2ff;
-      --track: #2a2f36;
-    }}
-  }}
-  * {{ box-sizing: border-box; }}
-  body {{
-    margin: 0; padding: 32px 16px 64px;
-    background: var(--surface); color: var(--ink);
-    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  }}
-  main {{ max-width: 1080px; margin: 0 auto; }}
-  h1 {{ font-size: 22px; margin: 0 0 4px; }}
-  h2 {{ font-size: 18px; margin: 0 0 2px; }}
-  p.meta {{ color: var(--ink-muted); margin: 0 0 28px; }}
-  section.card {{
-    background: var(--surface-muted); border: 1px solid var(--line);
-    border-radius: 12px; padding: 20px; margin: 0 0 24px;
-  }}
-  section.card > p {{ color: var(--ink-muted); margin: 0 0 14px; }}
-  table.results {{ width: 100%; border-collapse: collapse; margin: 0 0 20px; background: var(--surface); border-radius: 8px; overflow: hidden; }}
-  table.results:last-child {{ margin-bottom: 0; }}
-  caption {{ text-align: left; font-weight: 600; padding: 10px 12px; background: var(--surface); }}
-  th, td {{ padding: 8px 12px; border-top: 1px solid var(--line); text-align: left; white-space: nowrap; }}
-  thead th {{ color: var(--ink-muted); font-weight: 600; font-size: 13px; }}
-  tbody th {{ font-weight: 500; }}
-  td.num {{ font-variant-numeric: tabular-nums; text-align: right; min-width: 92px; }}
-  td.best {{ white-space: normal; text-align: left; }}
-  .bar {{ display: block; height: 4px; margin-top: 4px; border-radius: 2px; background: var(--track); overflow: hidden; }}
-  .bar span {{ display: block; height: 100%; border-radius: 2px; background: var(--accent); }}
-  footer {{ color: var(--ink-muted); font-size: 13px; margin-top: 8px; }}
-  @media (max-width: 640px) {{
-    body {{ padding: 20px 10px 40px; }}
-    section.card {{ padding: 12px; }}
-    th, td {{ padding: 6px 8px; font-size: 13px; }}
-  }}
-</style>
-</head>
-<body>
-<main>
-<h1>Kết quả thực nghiệm — GRF cho biomedical entity linking</h1>
-<p class="meta">Sinh tự động từ <code>result/baseline.json</code> và <code>result/grf.json</code> · {generated}</p>
-
-<section class="card">
-<h2>Tổng quan</h2>
-<p>Retrieval và end-to-end tốt nhất của baseline, cùng kịch bản GRF có E2E acc@1 cao nhất.</p>
-<table class="results">
-<caption>So sánh encoder</caption>
-{summary_head}
-<tbody>{summary_rows}</tbody>
-</table>
-</section>
-
-{sections}
-
-<footer>R@k / acc@k tính trên bộ gold đã dịch (n=959) trừ khi encoder ghi "original (not translated)".</footer>
-</main>
-</body>
-</html>
-"""
 
 
 def main() -> None:
@@ -226,41 +166,38 @@ def main() -> None:
         if name not in encoders:
             encoders.append(name)
 
-    import datetime
-
-    generated = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-
-    summary_rows = "".join(
-        summary_row(
-            name,
-            baseline["encoders"][name],
-            grf["encoders"].get(name, {"e2e": {}}),
-        )
-        for name in encoders
-        if name in baseline["encoders"]
+    n_primary = next(
+        (entry["retrieval"].get("n") for entry in baseline["encoders"].values()
+         if entry.get("dataset", "").startswith("translated")),
+        None,
     )
-    summary_head = head(["Encoder", "Baseline retr acc@1", "Baseline E2E acc@1", "Baseline E2E acc@5", "Best GRF scenario (E2E acc@1)"])
+    generated = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
 
     sections = []
     for name in encoders:
-        parts = [f"<h2>{html.escape(name)}</h2>"]
-        dataset = baseline["encoders"].get(name, {}).get("dataset") or grf["encoders"].get(name, {}).get("dataset")
-        if dataset:
-            parts.append(f"<p>{html.escape(dataset)}</p>")
+        parts = [f"<h2>{esc(name)}</h2>"]
+        dataset = baseline["encoders"].get(name, {}).get("dataset") or \
+            grf["encoders"].get(name, {}).get("dataset")
+        parts.append(f'<span class="dataset">{esc(dataset or "")}</span>')
         if name in baseline["encoders"]:
-            parts.append(baseline_section(baseline["encoders"][name]))
+            parts.append(baseline_table(baseline["encoders"][name]))
         if name in grf["encoders"]:
-            parts.append(grf_section(grf["encoders"][name]))
-        sections.append('<section class="card">' + "".join(parts) + "</section>")
+            parts.append(grf_table(grf["encoders"][name]))
+        sections.append("<section>" + "".join(parts) + "</section>")
+
+    page = (
+        (TEMPLATES / "index.html").read_text(encoding="utf-8")
+        .replace("__SUMMARY__", "<section>" + summary(baseline, grf, encoders) + "</section>")
+        .replace("__SECTIONS__", "\n".join(sections))
+        .replace("__GENERATED__", generated)
+        .replace("__N__", str(n_primary) if n_primary else "—")
+    )
 
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    (out / "index.html").write_text(
-        TEMPLATE.format(generated=generated, summary_head=summary_head, summary_rows=summary_rows,
-                        sections="\n".join(sections)),
-        encoding="utf-8",
-    )
-    print(f"wrote {out / 'index.html'}")
+    (out / "index.html").write_text(page, encoding="utf-8")
+    shutil.copyfile(TEMPLATES / "style.css", out / "style.css")
+    print(f"wrote {out / 'index.html'} and {out / 'style.css'}")
 
 
 if __name__ == "__main__":
