@@ -209,3 +209,20 @@ figure.chart[hidden] { display: none; }
 }
 .axis { padding-right: 46px; }
 .axis.dumb-axis { padding-right: 64px; }
+.chart-row.dumbrow { grid-template-columns: 200px 1fr 190px; }
+.dumb .dot { width: 14px; height: 14px; top: 4px; }
+.dumb .link { top: 10px; height: 3px; opacity: .45; }
+.readout {
+  text-align: right; white-space: nowrap;
+  font: 400 12.5px/1.6 "IBM Plex Mono", monospace; color: var(--muted);
+}
+.readout b { font-weight: 500; color: var(--ink); }
+.readout .sign { margin-left: 6px; color: var(--faint); }
+.grf-name {
+  display: block; margin-top: 2px;
+  font: 400 11.5px/1.4 "IBM Plex Mono", monospace; color: var(--faint);
+}
+@media (max-width: 720px) {
+  .chart-row.dumbrow { grid-template-columns: 1fr; row-gap: 4px; }
+  .readout { text-align: left; }
+}

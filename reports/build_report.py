@@ -116,14 +116,20 @@ def metric_dumbbell(baseline: dict, grf: dict, encoders: list[str], metric: str,
                 f'<span class="link" style="left:{max(0.0, lo):.2f}%;width:{min(100.0, hi) - max(0.0, lo):.2f}%"></span>'
             )
             delta = g_value - b_value
-            delta_text = f"{delta:+.2f}"
+            readout = (f'<b>{b_value:.2f}</b> → <b>{g_value:.2f}</b> '
+                       f'<span class="sign">{delta:+.2f}</span>')
+        elif isinstance(b_value, (int, float)):
+            readout = f"<b>{b_value:.2f}</b> → —"
         else:
-            delta_text = "—"
+            readout = "—"
+        scenario_note = (
+            f'<span class="grf-name">{esc(scenario)}</span>' if scenario else ""
+        )
         rows.append(
             '<div class="chart-row dumbrow">'
-            f'<div class="who">{esc(name)}<span>{esc(dataset)}</span></div>'
+            f'<div class="who">{esc(name)}<span>{esc(dataset)}</span>{scenario_note}</div>'
             f'<div class="plot dumb">{"".join(parts)}</div>'
-            f'<div class="delta">{esc(delta_text)}</div>'
+            f'<div class="readout">{readout}</div>'
             "</div>"
         )
     return (
