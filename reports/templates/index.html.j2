@@ -82,15 +82,7 @@
 
 <nav class="tabs" aria-label="Chế độ xem">
   <button type="button" id="tab-overview" class="tab current" data-tab="overview">So sánh</button>
-  <div class="picker" role="group" aria-label="Chi tiết">
-    <button type="button" id="tab-detail" class="tab" data-tab="detail">Chi tiết</button>
-    <select id="encoder-picker" aria-label="Model">
-      <option value="overview">— chọn model —</option>
-      {% for tab in tabs %}
-      <option value="{{ tab.key }}">{{ tab.name }}</option>
-      {% endfor %}
-    </select>
-  </div>
+  <button type="button" id="tab-detail" class="tab" data-tab="detail">Chi tiết</button>
 </nav>
 
 <section class="panel" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
@@ -114,6 +106,17 @@
     <summary>Bảng baseline theo encoder</summary>
     {{ summary_table(summary, tops) }}
   </details>
+</section>
+
+<section class="panel" id="panel-detail" role="tabpanel" aria-labelledby="tab-detail" hidden>
+  <label class="picker">Model
+    <select id="encoder-picker">
+      {% for tab in tabs %}
+      <option value="{{ tab.key }}">{{ tab.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <div id="detail-body"></div>
 </section>
 
 {% for p in panels %}

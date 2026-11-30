@@ -153,33 +153,51 @@ function ensurePanel(panel) {
   });
 }
 
-// Navigation: one "So sánh" button plus a select, so ten models still fit.
+// Navigation: "So sánh" and "Chi tiết"; the model picker lives inside Chi tiết.
 const panels = Array.from(document.querySelectorAll('[role="tabpanel"]'));
 const overviewButton = document.getElementById('tab-overview');
 const detailButton = document.getElementById('tab-detail');
+const detailPanel = document.getElementById('panel-detail');
+const detailBody = document.getElementById('detail-body');
 const picker = document.getElementById('encoder-picker');
 
+function modelPanel(key) {
+  return document.getElementById('panel-' + key);
+}
+
+function mountModel(key) {
+  const panel = modelPanel(key);
+  if (!panel || !detailBody) return;
+  panel.hidden = false;
+  detailBody.replaceChildren(panel);
+  ensurePanel(panel);
+}
+
 function show(key, { updateHash = true } = {}) {
-  const target = key === 'overview' ? 'panel-overview' : `panel-${key}`;
-  for (const panel of panels) panel.hidden = panel.id !== target;
-  overviewButton.classList.toggle('current', key === 'overview');
-  if (detailButton) detailButton.classList.toggle('current', key !== 'overview');
-  if (picker && picker.value !== key) {
-    picker.value = Array.from(picker.options).some((o) => o.value === key) ? key : 'overview';
+  const isOverview = key === 'overview';
+  const modelKey = isOverview ? null : key;
+  for (const panel of panels) panel.hidden = true;
+  if (isOverview) {
+    document.getElementById('panel-overview').hidden = false;
+    if (detailPanel) detailPanel.hidden = true;
+  } else if (detailPanel) {
+    detailPanel.hidden = false;
+    mountModel(modelKey);
   }
+  overviewButton.classList.toggle('current', isOverview);
+  detailButton.classList.toggle('current', !isOverview);
+  if (picker && picker.value !== key && detailPanel && !isOverview) picker.value = key;
   if (updateHash && history.replaceState) history.replaceState(null, '', '#' + key);
-  const active = document.getElementById(target);
+  const active = isOverview ? document.getElementById('panel-overview') : detailBody;
   if (active) ensurePanel(active);
 }
 
 overviewButton.addEventListener('click', () => show('overview'));
-if (detailButton) detailButton.addEventListener('click', () => {
-  if (picker) picker.focus();
+detailButton.addEventListener('click', () => {
+  const key = picker ? picker.value : 'overview';
+  show(key || 'overview');
 });
 if (picker) picker.addEventListener('change', () => show(picker.value));
-
-const wanted = decodeURIComponent(location.hash.slice(1)) || 'overview';
-show(wanted, { updateHash: false });
 
 // Metric switch inside an encoder tab.
 for (const seg of document.querySelectorAll('.seg')) {
@@ -238,4 +256,6 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
   if (active && active.id === 'panel-overview') redrawOverview();
 });
 
+const initial = decodeURIComponent(location.hash.slice(1)) || 'overview';
+show(initial, { updateHash: false });
 redrawOverview();
