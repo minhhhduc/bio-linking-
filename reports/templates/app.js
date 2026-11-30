@@ -44,46 +44,63 @@ function lineChart(canvas, encoders, allPoints, stage, metric) {
     const index = (DATA.encoders || []).indexOf(encoder);
     return encColors[(index < 0 ? 0 : index) % encColors.length];
   };
-  const value = (encoder, scenario) => {
-    const hit = points.find((p) => p.x === encoder && p.y === scenario);
-    return hit ? hit.v : null;
+  const rows = order.map((scenario) => {
+    const values = encoders
+      .map((encoder) => points.find((p) => p.x === encoder && p.y === scenario)?.v)
+      .filter((v) => typeof v === 'number');
+    return { y: scenario, min: Math.min(...values), max: Math.max(...values), values };
+  }).filter((row) => row.values.length);
+  const span = {
+    type: 'bar',
+    label: 'khoảng điểm',
+    data: rows.map((row) => ({ x: [row.min, row.max], y: row.y })),
+    backgroundColor: rgba(t.a, 0.18),
+    barThickness: 4, borderRadius: 2, borderSkipped: false,
+    datalabels: { display: false },
   };
   return new Chart(canvas, {
-    type: 'line',
     data: {
-      labels: order,
-      datasets: encoders.map((encoder, index) => ({
-        label: encoder,
-        data: order.map((scenario) => value(encoder, scenario)),
-        borderColor: colorOf(encoder),
-        backgroundColor: colorOf(encoder),
-        borderWidth: 2, tension: 0.25, spanGaps: true,
-        pointRadius: 3.5, pointHoverRadius: 6,
-        pointBorderColor: t.panel, pointBorderWidth: 1.5,
-      })),
+      datasets: [
+        span,
+        ...encoders.map((encoder) => ({
+          type: 'scatter',
+          label: encoder,
+          data: points
+            .filter((p) => p.x === encoder)
+            .map((p) => ({ x: p.v, y: p.y })),
+          pointRadius: 5, pointHoverRadius: 7,
+          pointBackgroundColor: colorOf(encoder),
+          pointBorderColor: t.panel, pointBorderWidth: 1.5,
+        })),
+      ],
     },
     options: {
+      indexAxis: 'y',
       animation: false, responsive: true, maintainAspectRatio: false,
-      layout: { padding: { left: 8, right: 12, top: 8 } },
-      interaction: { mode: 'index', intersect: false },
+      layout: { padding: { left: 8, right: 20, top: 4 } },
       scales: {
         x: {
-          grid: { display: false },
-          ticks: { color: t.muted, autoSkip: false, maxRotation: 45, minRotation: 45,
-                   font: { family: 'IBM Plex Mono', size: 9.5 } },
-        },
-        y: {
           min: 0, max: 100,
           grid: { color: t.line },
           ticks: { color: t.muted, font: { family: 'IBM Plex Mono', size: 10 } },
         },
+        y: {
+          type: 'category', labels: order, offset: true, reverse: false,
+          grid: { display: false },
+          ticks: { color: t.muted, font: { family: 'IBM Plex Mono', size: 9.5 } },
+        },
       },
       plugins: {
-        legend: { labels: { color: t.muted, boxWidth: 10, font: { size: 11 } } },
+        legend: { labels: { color: t.muted, boxWidth: 10, font: { size: 11 },
+          filter: (item) => item.text !== 'khoảng điểm' } },
         datalabels: { display: false },
         tooltip: {
           callbacks: {
-            label: (item) => `${item.dataset.label}: ${item.parsed.y == null ? '—' : item.parsed.y.toFixed(2)}`,
+            title: (items) => items[0]?.raw?.y || '',
+            label: (item) => {
+              if (item.dataset.type === 'bar') return null;
+              return `${item.dataset.label}: ${item.parsed.x.toFixed(2)}`;
+            },
           },
         },
       },
