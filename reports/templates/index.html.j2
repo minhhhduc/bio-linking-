@@ -100,7 +100,7 @@
   </figure>
   {% for g in groups %}
   <figure class="chart">
-    <figcaption>{{ g.dataset }} — mọi kịch bản, mỗi encoder một điểm.</figcaption>
+    <figcaption>{{ g.dataset }} — mọi kịch bản, mỗi encoder một đường.</figcaption>
     <div class="canvas-wrap tall"><canvas id="pts-{{ g.key }}" role="img" aria-label="{{ g.dataset }}"></canvas></div>
   </figure>
   {% endfor %}
