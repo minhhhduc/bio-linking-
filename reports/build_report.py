@@ -14,7 +14,7 @@ import shutil
 from pathlib import Path
 
 from report.data import TEMPLATES, load
-from report.render import build_context, detail_filename, render_detail, render_index
+from report.render import build_context, render_compare, render_details
 
 
 def main() -> None:
@@ -25,10 +25,14 @@ def main() -> None:
     context = build_context(load("baseline.json"), load("grf.json"))
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    (out / "index.html").write_text(render_index(context), encoding="utf-8")
-    for panel in context["panels"]:
-        (out / detail_filename(panel)).write_text(
-            render_detail(context, panel), encoding="utf-8")
+    (out / "compare.html").write_text(render_compare(context), encoding="utf-8")
+    (out / "details.html").write_text(render_details(context), encoding="utf-8")
+    (out / "index.html").write_text(
+        '<!doctype html><meta charset="utf-8">'
+        '<meta http-equiv="refresh" content="0; url=compare.html">'
+        '<title>Bio Linking</title><a href="compare.html">compare.html</a>',
+        encoding="utf-8",
+    )
     for asset in ("style.css", "app.js"):
         shutil.copyfile(TEMPLATES / asset, out / asset)
     print(f"wrote {out / 'index.html'} and {len(context['panels'])} detail pages")

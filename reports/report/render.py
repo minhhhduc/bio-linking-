@@ -190,17 +190,9 @@ def _env() -> Environment:
     )
 
 
-def detail_filename(panel: dict) -> str:
-    return f"chi-tiet-{panel['key']}.html"
+def render_compare(context: dict) -> str:
+    return _env().get_template("compare.html.j2").render(page="compare", **context)
 
 
-def render_index(context: dict) -> str:
-    home = detail_filename(context["panels"][0]) if context["panels"] else "index.html"
-    return _env().get_template("index.html.j2").render(
-        page="index", detail_home=home, **context)
-
-
-def render_detail(context: dict, panel: dict) -> str:
-    home = detail_filename(context["panels"][0])
-    return _env().get_template("detail.html.j2").render(
-        page="detail", panel=panel, detail_home=home, **context)
+def render_details(context: dict) -> str:
+    return _env().get_template("details.html.j2").render(page="details", **context)

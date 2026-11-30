@@ -187,35 +187,52 @@ if (overviewSeg) {
   redrawOverview();
 }
 
-// Detail page: one model, picker navigates between pages.
+// Details page: one section per model, the picker switches between them.
 const picker = document.getElementById('model-picker');
-if (picker) {
-  picker.addEventListener('change', () => { location.href = picker.value; });
+const sections = Array.from(document.querySelectorAll('.model-section'));
+
+function drawSection(section, metric) {
+  if (!section) return;
+  const key = section.dataset.encoder;
+  for (const id of Array.from(charts.keys())) {
+    if (id.startsWith(`sc-${key}-`)) { charts.get(id).destroy(); charts.delete(id); }
+  }
+  const canvas = document.getElementById(`sc-${key}-${metric}`);
+  if (canvas && canvas.offsetParent) {
+    charts.set(canvas.id, scenarioChart(canvas, key, metric));
+  }
 }
 
-const detailSeg = document.querySelector('#panel-detail .seg');
-if (detailSeg) {
-  const first = document.querySelector('canvas[id^="sc-"]');
-  const key = first ? first.id.replace(/^sc-/, '').replace(/-[15]$/, '') : null;
-  const draw = (metric) => {
-    for (const [id, chart] of charts) {
-      if (id.startsWith('sc-')) { chart.destroy(); charts.delete(id); }
-    }
-    const canvas = key && document.getElementById(`sc-${key}-${metric}`);
-    if (canvas) charts.set(canvas.id, scenarioChart(canvas, key, metric));
-  };
-  for (const button of detailSeg.querySelectorAll('button')) {
+function showSection(key) {
+  for (const section of sections) section.hidden = section.dataset.encoder !== key;
+  const section = sections.find((item) => item.dataset.encoder === key);
+  const seg = section && section.querySelector('.seg');
+  const active = seg && seg.querySelector('button.on');
+  drawSection(section, active ? active.dataset.metric : '1');
+  if (history.replaceState) history.replaceState(null, '', '#' + key);
+}
+
+for (const seg of document.querySelectorAll('.model-section .seg')) {
+  const section = seg.closest('.model-section');
+  for (const button of seg.querySelectorAll('button')) {
     button.addEventListener('click', () => {
-      for (const other of detailSeg.querySelectorAll('button')) {
+      for (const other of seg.querySelectorAll('button')) {
         other.classList.toggle('on', other === button);
       }
-      for (const figure of document.querySelectorAll('figure[data-metric]')) {
+      for (const figure of section.querySelectorAll('figure[data-metric]')) {
         figure.hidden = figure.dataset.metric !== button.dataset.metric;
       }
-      draw(button.dataset.metric);
+      drawSection(section, button.dataset.metric);
     });
   }
-  draw('1');
+}
+
+if (picker) picker.addEventListener('change', () => showSection(picker.value));
+if (sections.length) {
+  const wanted = decodeURIComponent(location.hash.slice(1));
+  const known = sections.some((section) => section.dataset.encoder === wanted);
+  if (known && picker) picker.value = wanted;
+  showSection(picker ? picker.value : sections[0].dataset.encoder);
 }
 
 // Redraw on colour-scheme change.
