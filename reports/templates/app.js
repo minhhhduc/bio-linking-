@@ -34,44 +34,54 @@ const baseScales = (t) => ({
   },
 });
 
-function dotPlot(canvas, stage, metric) {
+function lineChart(canvas, stage, metric) {
   const points = DATA.points?.[`${stage}-${metric}`] || [];
   const encoders = DATA.encoders || [];
   const order = DATA.order || [];
   const t = theme();
   const encColors = ['--enc-1', '--enc-2', '--enc-3', '--enc-4'].map((name) =>
     getComputedStyle(document.documentElement).getPropertyValue(name).trim());
+  const value = (encoder, scenario) => {
+    const hit = points.find((p) => p.x === encoder && p.y === scenario);
+    return hit ? hit.v : null;
+  };
   return new Chart(canvas, {
-    type: 'scatter',
+    type: 'line',
     data: {
+      labels: order,
       datasets: encoders.map((encoder, index) => ({
         label: encoder,
-        data: points.filter((p) => p.x === encoder).map((p) => ({ x: p.v, y: p.y })),
-        pointRadius: 5, pointHoverRadius: 7,
-        pointBackgroundColor: encColors[index % encColors.length],
+        data: order.map((scenario) => value(encoder, scenario)),
+        borderColor: encColors[index % encColors.length],
+        backgroundColor: encColors[index % encColors.length],
+        borderWidth: 2, tension: 0.25, spanGaps: true,
+        pointRadius: 3.5, pointHoverRadius: 6,
         pointBorderColor: t.panel, pointBorderWidth: 1.5,
       })),
     },
     options: {
       animation: false, responsive: true, maintainAspectRatio: false,
-      layout: { padding: { left: 8, right: 8 } },
+      layout: { padding: { left: 8, right: 12, top: 8 } },
+      interaction: { mode: 'index', intersect: false },
       scales: {
         x: {
+          grid: { display: false },
+          ticks: { color: t.muted, autoSkip: false, maxRotation: 45, minRotation: 45,
+                   font: { family: 'IBM Plex Mono', size: 9.5 } },
+        },
+        y: {
           min: 0, max: 100,
           grid: { color: t.line },
           ticks: { color: t.muted, font: { family: 'IBM Plex Mono', size: 10 } },
-        },
-        y: {
-          type: 'category', labels: order, offset: true,
-          grid: { display: false },
-          ticks: { color: t.muted, font: { family: 'IBM Plex Mono', size: 9.5 } },
         },
       },
       plugins: {
         legend: { labels: { color: t.muted, boxWidth: 10, font: { size: 11 } } },
         datalabels: { display: false },
         tooltip: {
-          callbacks: { label: (item) => `${item.dataset.label}: ${item.parsed.x.toFixed(2)}` },
+          callbacks: {
+            label: (item) => `${item.dataset.label}: ${item.parsed.y == null ? '—' : item.parsed.y.toFixed(2)}`,
+          },
         },
       },
     },
@@ -195,7 +205,7 @@ function redrawOverview() {
   const existing = charts.get('pts');
   if (existing) { existing.destroy(); charts.delete('pts'); }
   if (canvas && canvas.offsetParent) {
-    charts.set('pts', dotPlot(canvas, button.dataset.stage, button.dataset.metric));
+    charts.set('pts', lineChart(canvas, button.dataset.stage, button.dataset.metric));
   }
 }
 if (overviewSeg) {
