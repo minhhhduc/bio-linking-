@@ -9,7 +9,7 @@
 {% macro baseline_table(rows) %}
 <table class="results">
   <caption>Baseline — ranking và reranking</caption>
-  {{ head_row([("Label",""),("n","num"),("acc@1","num"),("acc@5","num"),("reranking acc@1","num"),("reranking acc@5","num")]) }}
+  {{ head_row([("Label",""),("n","num"),("ranking acc@1","num"),("ranking acc@5","num"),("reranking acc@1","num"),("reranking acc@5","num")]) }}
   <tbody>
   {% for r in rows %}
     <tr>
@@ -25,7 +25,7 @@
 {% macro grf_table(rows) %}
 <table class="results">
   <caption>GRF — từng kịch bản</caption>
-  {{ head_row([("Scenario","scenario"),("n","num"),("acc@1","num"),("acc@5","num"),("reranking acc@1","num"),("reranking acc@5","num"),("fail","num")]) }}
+  {{ head_row([("Scenario","scenario"),("n","num"),("ranking acc@1","num"),("ranking acc@5","num"),("reranking acc@1","num"),("reranking acc@5","num"),("fail","num")]) }}
   <tbody>
   {% for r in rows %}
     <tr>
