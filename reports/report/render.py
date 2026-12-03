@@ -56,7 +56,7 @@ def baseline_rows(entry: dict) -> list[dict]:
 
 
 def grf_rows(entry: dict) -> list[dict]:
-    retrieval, e2e = entry["retrieval"], entry["e2e"]
+    retrieval, e2e = entry["retrieval"], e2e_by_scenario(entry)
     rows = []
     for scenario in sorted(retrieval):
         r = retrieval[scenario]
