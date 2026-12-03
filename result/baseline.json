@@ -208,7 +208,7 @@
         }
       }
     },
-    "SapBERT-UMLS-2020AB-all-lang-from-XLMR-large": {
+    "SapBERT-UMLS-2020AB-all-lang-from-XLMR-large (original)": {
       "dataset": "original (not translated)",
       "retrieval": {
         "n": 3686,
@@ -272,6 +272,75 @@
               "n": 285,
               "acc@1 %": 31.93,
               "acc@5 %": 43.16
+            }
+          }
+        }
+      }
+    },
+    "SapBERT-UMLS-2020AB-all-lang-from-XLMR-large": {
+      "dataset": "translated by qwen3-32B",
+      "retrieval": {
+        "n": 959,
+        "acc@1 %": 55.79,
+        "acc@5 %": 74.45,
+        "by_label": {
+          "DISEASE": {
+            "n": 698,
+            "acc@1 %": 56.73,
+            "acc@5 %": 75.64
+          },
+          "SYMPTOM": {
+            "n": 189,
+            "acc@1 %": 52.38,
+            "acc@5 %": 71.43
+          },
+          "DIAGNOSTIC": {
+            "n": 21,
+            "acc@1 %": 52.38,
+            "acc@5 %": 90.48
+          },
+          "CAUSE": {
+            "n": 26,
+            "acc@1 %": 42.31,
+            "acc@5 %": 46.15
+          },
+          "TREATMENT": {
+            "n": 25,
+            "acc@1 %": 72.0,
+            "acc@5 %": 80.0
+          }
+        }
+      },
+      "e2e": {
+        "qwen3-32b": {
+          "n": 959,
+          "acc@1 %": 68.72,
+          "acc@5 %": 78.21,
+          "by_label": {
+            "DISEASE": {
+              "n": 698,
+              "acc@1 %": 68.77,
+              "acc@5 %": 79.37
+            },
+            "SYMPTOM": {
+              "n": 189,
+              "acc@1 %": 71.43,
+              "acc@5 %": 76.19
+            },
+            "DIAGNOSTIC": {
+              "n": 21,
+              "acc@1 %": 71.43,
+              "acc@5 %": 90.48
+            },
+            "CAUSE": {
+              "n": 26,
+              "acc@1 %": 42.31,
+              "acc@5 %": 46.15
+            },
+            "TREATMENT": {
+              "n": 25,
+              "acc@1 %": 72.0,
+              "acc@5 %": 84.0
             }
           }
         }

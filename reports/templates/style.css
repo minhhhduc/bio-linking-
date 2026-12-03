@@ -240,8 +240,8 @@ figure.chart[hidden] { display: none; }
 .legend-static .sw.a { background: var(--series-a-soft); }
 .legend-static .sw.b { background: var(--series-a); }
 .legend-static .muted { color: var(--faint); }
-:root { --enc-1: #2563eb; --enc-2: #b45309; --enc-3: #0d7a56; --enc-4: #7c3aed; }
-@media (prefers-color-scheme: dark) { :root { --enc-1: #5a78e8; --enc-2: #c98a2e; --enc-3: #4aa676; --enc-4: #9a7fe8; } }
+:root { --enc-1: #2563eb; --enc-2: #b45309; --enc-3: #0d7a56; --enc-4: #7c3aed; --enc-5: #be185d; }
+@media (prefers-color-scheme: dark) { :root { --enc-1: #5a78e8; --enc-2: #c98a2e; --enc-3: #4aa676; --enc-4: #9a7fe8; --enc-5: #e06c9f; } }
 .tabs { align-items: center; }
 .tab {
   appearance: none; border: 0; background: transparent; cursor: pointer;

@@ -342,7 +342,7 @@
         }
       }
     },
-    "SapBERT-UMLS-2020AB-all-lang-from-XLMR-large": {
+    "SapBERT-UMLS-2020AB-all-lang-from-XLMR-large (original)": {
       "dataset": "original (not translated)",
       "retrieval": {
         "none_vector": {
@@ -456,6 +456,123 @@
           "acc@1 %": 35.54,
           "acc@5 %": 42.32,
           "failures": 148
+        }
+      }
+    },
+    "SapBERT-UMLS-2020AB-all-lang-from-XLMR-large": {
+      "dataset": "translated by qwen3-32B",
+      "retrieval": {
+        "none_vector": {
+          "n": 959,
+          "acc@1 %": 55.79,
+          "acc@5 %": 74.45
+        },
+        "none_rrf": {
+          "n": 959,
+          "acc@1 %": 55.79,
+          "acc@5 %": 74.45
+        },
+        "def_vector": {
+          "n": 959,
+          "acc@1 %": 43.48,
+          "acc@5 %": 65.9
+        },
+        "def_rrf": {
+          "n": 959,
+          "acc@1 %": 51.3,
+          "acc@5 %": 70.18
+        },
+        "syn_vector": {
+          "n": 959,
+          "acc@1 %": 58.08,
+          "acc@5 %": 79.87
+        },
+        "syn_rrf": {
+          "n": 959,
+          "acc@1 %": 56.0,
+          "acc@5 %": 79.87
+        },
+        "std_vector": {
+          "n": 959,
+          "acc@1 %": 59.54,
+          "acc@5 %": 79.46
+        },
+        "std_rrf": {
+          "n": 959,
+          "acc@1 %": 60.9,
+          "acc@5 %": 82.17
+        },
+        "all_vector": {
+          "n": 959,
+          "acc@1 %": 55.79,
+          "acc@5 %": 78.62
+        },
+        "all_rrf": {
+          "n": 959,
+          "acc@1 %": 59.44,
+          "acc@5 %": 80.4
+        }
+      },
+      "e2e": {
+        "grf_all_rrf_n5_k5": {
+          "n": 959,
+          "acc@1 %": 65.8,
+          "acc@5 %": 80.4,
+          "failures": 3
+        },
+        "grf_all_vector_n5_k5": {
+          "n": 959,
+          "acc@1 %": 66.94,
+          "acc@5 %": 78.62,
+          "failures": 0
+        },
+        "grf_def_rrf_n5_k5": {
+          "n": 959,
+          "acc@1 %": 59.33,
+          "acc@5 %": 70.18,
+          "failures": 0
+        },
+        "grf_def_vector_n5_k5": {
+          "n": 959,
+          "acc@1 %": 58.29,
+          "acc@5 %": 65.9,
+          "failures": 0
+        },
+        "grf_none_rrf_n5_k5": {
+          "n": 959,
+          "acc@1 %": 64.75,
+          "acc@5 %": 74.45,
+          "failures": 0
+        },
+        "grf_none_vector_n5_k5": {
+          "n": 959,
+          "acc@1 %": 64.75,
+          "acc@5 %": 74.45,
+          "failures": 0
+        },
+        "grf_std_rrf_n5_k5": {
+          "n": 959,
+          "acc@1 %": 69.45,
+          "acc@5 %": 82.17,
+          "failures": 0
+        },
+        "grf_std_vector_n5_k5": {
+          "n": 959,
+          "acc@1 %": 67.05,
+          "acc@5 %": 79.46,
+          "failures": 0
+        },
+        "grf_syn_rrf_n5_k5": {
+          "n": 959,
+          "acc@1 %": 65.48,
+          "acc@5 %": 79.87,
+          "failures": 1
+        },
+        "grf_syn_vector_n5_k5": {
+          "n": 959,
+          "acc@1 %": 68.93,
+          "acc@5 %": 79.87,
+          "failures": 0
         }
       }
     }

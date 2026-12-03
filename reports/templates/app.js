@@ -37,7 +37,7 @@ function lineChart(canvas, encoders, allPoints, stage, metric) {
   const points = allPoints?.[`${stage}-${metric}`] || [];
   const order = DATA.order || [];
   const t = theme();
-  const encColors = ['--enc-1', '--enc-2', '--enc-3', '--enc-4'].map((name) =>
+  const encColors = ['--enc-1', '--enc-2', '--enc-3', '--enc-4', '--enc-5'].map((name) =>
     getComputedStyle(document.documentElement).getPropertyValue(name).trim());
   const colorOf = (encoder) => {
     const index = (DATA.encoders || []).indexOf(encoder);
