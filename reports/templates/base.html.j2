@@ -11,6 +11,20 @@
 <link rel="stylesheet" href="style.css?v={{ style_version }}">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" integrity="sha384-JUh163oCRItcbPme8pYnROHQMC6fNKTBWtRG3I3I0erJkzNgL7uxKlNwcrcFKeqF" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js" integrity="sha384-y49Zu59jZHJL/PLKgZPv3k2WI9c0Yp3pWB76V8OBVCb0QBKS8l4Ff3YslzHVX76Y" crossorigin="anonymous"></script>
+<script>
+  // One automatic reload when a newer build is published (Pages caches HTML).
+  fetch('version.txt?t=' + Date.now(), { cache: 'no-store' })
+    .then((r) => r.text())
+    .then((v) => {
+      const latest = v.trim();
+      if (latest && latest !== '{{ build_id }}') {
+        const url = new URL(location.href);
+        url.searchParams.set('v', latest);
+        location.replace(url);
+      }
+    })
+    .catch(() => {});
+</script>
 <script id="report-data" type="application/json">{{ chart_data | tojson }}</script>
 <script src="app.js?v={{ app_version }}" defer></script>
 </head>

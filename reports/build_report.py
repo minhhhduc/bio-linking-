@@ -10,6 +10,7 @@ workflow, or by hand:
 from __future__ import annotations
 
 import argparse
+import datetime
 import shutil
 from pathlib import Path
 
@@ -23,10 +24,13 @@ def main() -> None:
     args = parser.parse_args()
 
     context = build_context(load("baseline.json"), load("grf.json"))
+    build_id = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d%H%M%S")
+    context["build_id"] = build_id
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     (out / "compare.html").write_text(render_compare(context), encoding="utf-8")
     (out / "details.html").write_text(render_details(context), encoding="utf-8")
+    (out / "version.txt").write_text(build_id + chr(10), encoding="utf-8")
     (out / "index.html").write_text(
         '<!doctype html><meta charset="utf-8">'
         '<meta http-equiv="refresh" content="0; url=compare.html">'
