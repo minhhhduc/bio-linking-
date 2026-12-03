@@ -90,8 +90,8 @@ function lineChart(canvas, encoders, allPoints, stage, metric) {
   });
 }
 
-function scenarioChart(canvas, encoderKey, metricKey) {
-  const rows = DATA.scenarios[encoderKey]?.[metricKey] || [];
+function scenarioChart(canvas, encoderKey, stage, metric) {
+  const rows = DATA.scenarios[encoderKey]?.[`${stage}-${metric}`] || [];
   const t = theme();
   return new Chart(canvas, {
     type: 'bar',
@@ -191,15 +191,15 @@ if (overviewSeg) {
 const picker = document.getElementById('model-picker');
 const sections = Array.from(document.querySelectorAll('.model-section'));
 
-function drawSection(section, metric) {
+function drawSection(section, stage, metric) {
   if (!section) return;
   const key = section.dataset.encoder;
   for (const id of Array.from(charts.keys())) {
     if (id.startsWith(`sc-${key}-`)) { charts.get(id).destroy(); charts.delete(id); }
   }
-  const canvas = document.getElementById(`sc-${key}-${metric}`);
+  const canvas = document.getElementById(`sc-${key}-${stage}-${metric}`);
   if (canvas && canvas.offsetParent) {
-    charts.set(canvas.id, scenarioChart(canvas, key, metric));
+    charts.set(canvas.id, scenarioChart(canvas, key, stage, metric));
   }
 }
 
@@ -208,7 +208,8 @@ function showSection(key) {
   const section = sections.find((item) => item.dataset.encoder === key);
   const seg = section && section.querySelector('.seg');
   const active = seg && seg.querySelector('button.on');
-  drawSection(section, active ? active.dataset.metric : '1');
+  drawSection(section, active ? active.dataset.stage : 'e2e',
+              active ? active.dataset.metric : '1');
   if (history.replaceState) history.replaceState(null, '', '#' + key);
 }
 
@@ -220,9 +221,10 @@ for (const seg of document.querySelectorAll('.model-section .seg')) {
         other.classList.toggle('on', other === button);
       }
       for (const figure of section.querySelectorAll('figure[data-metric]')) {
-        figure.hidden = figure.dataset.metric !== button.dataset.metric;
+        figure.hidden = figure.dataset.metric !== button.dataset.metric
+          || figure.dataset.stage !== button.dataset.stage;
       }
-      drawSection(section, button.dataset.metric);
+      drawSection(section, button.dataset.stage, button.dataset.metric);
     });
   }
 }

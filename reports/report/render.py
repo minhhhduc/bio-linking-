@@ -124,21 +124,27 @@ def build_context(baseline: dict, grf: dict) -> dict:
         entry = grf["encoders"].get(name)
         scenario_rows = {}
         if entry:
-            base_e2e = next(iter(base["e2e"].values())) if base else {}
-            for field, key, _label in METRICS:
-                rows = sorted(
-                    ({"scenario": scenario, "value": item.get(field),
-                      "failures": item.get("failures") or 0}
-                     for scenario, item in entry["e2e"].items()
-                     if isinstance(item.get(field), (int, float))),
-                    key=lambda row: row["value"],
-                    reverse=True,
-                )
-                baseline_value = base_e2e.get(field)
-                if isinstance(baseline_value, (int, float)):
-                    rows.insert(0, {"scenario": "baseline", "value": baseline_value,
-                                    "failures": 0})
-                scenario_rows[key] = rows
+            base_values = {
+                "retrieval": (base or {}).get("retrieval", {}),
+                "e2e": next(iter(base["e2e"].values())) if base else {},
+            }
+            sources = {"retrieval": entry.get("retrieval", {}),
+                       "e2e": e2e_by_scenario(entry)}
+            for stage in ("retrieval", "e2e"):
+                for field, key, _label in METRICS:
+                    rows = sorted(
+                        ({"scenario": scenario, "value": item.get(field),
+                          "failures": item.get("failures") or 0}
+                         for scenario, item in sources[stage].items()
+                         if isinstance(item.get(field), (int, float))),
+                        key=lambda row: row["value"],
+                        reverse=True,
+                    )
+                    baseline_value = base_values[stage].get(field)
+                    if isinstance(baseline_value, (int, float)):
+                        rows.insert(0, {"scenario": "baseline", "value": baseline_value,
+                                        "failures": 0})
+                    scenario_rows[f"{stage}-{key}"] = rows
         panels.append({
             "key": slug(name),
             "name": name,
@@ -171,6 +177,8 @@ def build_context(baseline: dict, grf: dict) -> dict:
         "n": primary_n(baseline) or "—",
         "encoders": encoders,
         "metrics": metrics,
+        "stages": [{"key": "retrieval", "label": "ranking"},
+                   {"key": "e2e", "label": "reranking"}],
         "groups": group_data,
         "summary_group": summary_group,
         "panels": panels,

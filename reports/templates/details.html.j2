@@ -15,14 +15,19 @@
     <h2>{{ p.name }}</h2>
     <span class="dataset">{{ p.dataset }}</span>
     <div class="seg" role="group" aria-label="Chỉ số">
-      <button class="on" data-metric="1">acc@1</button>
-      <button data-metric="5">acc@5</button>
+      <button data-stage="retrieval" data-metric="1">ranking acc@1</button>
+      <button data-stage="retrieval" data-metric="5">ranking acc@5</button>
+      <button class="on" data-stage="e2e" data-metric="1">reranking acc@1</button>
+      <button data-stage="e2e" data-metric="5">reranking acc@5</button>
     </div>
+    {% for stage in stages %}
     {% for m in metrics %}
-    <figure class="chart" data-metric="{{ m.key }}"{% if m.key != '1' %} hidden{% endif %}>
+    <figure class="chart" data-stage="{{ stage.key }}" data-metric="{{ m.key }}"
+            {%- if not (stage.key == 'e2e' and m.key == '1') %} hidden{% endif %}>
       <figcaption>{{ m.label }} theo từng kịch bản GRF, xếp giảm dần.</figcaption>
-      <div class="canvas-wrap tall"><canvas id="sc-{{ p.key }}-{{ m.key }}" role="img" aria-label="{{ m.label }}"></canvas></div>
+      <div class="canvas-wrap tall"><canvas id="sc-{{ p.key }}-{{ stage.key }}-{{ m.key }}" role="img" aria-label="{{ stage.label }} {{ m.label }}"></canvas></div>
     </figure>
+    {% endfor %}
     {% endfor %}
     {% if p.baseline_rows or p.grf_rows %}
     <details class="tables">
