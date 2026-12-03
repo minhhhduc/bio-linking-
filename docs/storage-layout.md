@@ -4,47 +4,50 @@
 COMMON_DIR/
 ├── data/
 │   ├── kb.csv
-│   ├── translated.jsonl
-│   └── {TRANSLATE_NAME}/
-│       └── {ENCODER_NAME}/
-│           └── grf_kb.npz
+|   └── {DATASET_NAME}/
+|       ├── {DATASET_NAME_BY_LANGUAGE_TRANSLATED}.json
+│       └── {TRANSLATE_NAME}/
+│           └── {ENCODER_NAME}/
+│               └── grf_kb.npz
 ├── notebooks/
-│   ├── {ENCODER_NAME}/
-|   |   └── {TRANSLATE_NAME}/
-│   │       ├── baseline/
-|   |       │   ├── ranking.ipynb
-│   │       │   └── reranking.ipynb
-│   │       ├── grf/
-|   |       |   └── {FEEDBACK_NAME}
-|   |       |       ├── feedback.ipynb
-│   │       │       ├── ranking.ipynb
-│   │       │       └── reranking.ipynb
-│   │       ├── {OTHER_METHOD}
-│   │       └── buid_kb.ipynb
-│   └── common/...
+|   └── {DATASET_NAME}/   
+|       ├── {ENCODER_NAME}/
+|       |   └── {TRANSLATE_NAME}/
+|       │       ├── baseline/
+|       |       │   ├── ranking.ipynb
+|       │       │   └── reranking.ipynb
+|       │       ├── grf/
+|       |       |   └── {FEEDBACK_NAME}
+|       |       |       ├── feedback.ipynb
+|       │       │       ├── ranking.ipynb
+|       │       │       └── reranking.ipynb
+|       │       ├── {OTHER_METHOD}
+|       │       └── buid_kb.ipynb
+|       └── common/...
 └── output/
-    └── {ENCODER_NAME}/
-        └── {TRANSLATE_NAME}/
-            ├── ranking/
-            |    ├── baseline/
-            |    │   └── baseline_candidates.jsonl
-            |    ├── grf/
-            |    |   └── {FEEDBACK_NAME}
-            |    │      ├── grf_feedback_bundle.jsonl
-            |    │      ├── grf_feedback.jsonl
-            |    │      ├── candidates/
-            |    │      |   └── grf_<scenario>_n{N_SYN}_k{TOP_K_CONCEPT}_candidates.jsonl
-            |    │      └── grf_retrieval_summary.json
-            |    └── {OTHER_METHOD}
-            └── reranking/
-                └── {RERANKER_NAME}/
-                    ├── baseline/
-                    │   └── baseline_e2e_results.json
-                    └── grf/
-                        └── {FEEDBACK_NAME}
-                            ├── e2e_results/
-                            │   └── grf_<scenario>_n{N_SYN}_k{TOP_K_CONCEPT}_e2e.json
-                            └── grf_e2e_summary.json
+    └── {DATASET_NAME}/
+        └── {ENCODER_NAME}/
+            └── {TRANSLATE_NAME}/
+                ├── ranking/
+                |    ├── baseline/
+                |    │   └── baseline_candidates.jsonl
+                |    ├── grf/
+                |    |   └── {FEEDBACK_NAME}
+                |    │      ├── grf_feedback_bundle.jsonl
+                |    │      ├── grf_feedback.jsonl
+                |    │      ├── candidates/
+                |    │      |   └── grf_<scenario>_n{N_SYN}_k{TOP_K_CONCEPT}_candidates.jsonl
+                |    │      └── grf_retrieval_summary.json
+                |    └── {OTHER_METHOD}
+                └── reranking/
+                    └── {RERANKER_NAME}/
+                        ├── baseline/
+                        │   └── baseline_e2e_results.json
+                        └── grf/
+                            └── {FEEDBACK_NAME}
+                                ├── e2e_results/
+                                │   └── grf_<scenario>_n{N_SYN}_k{TOP_K_CONCEPT}_e2e.json
+                                └── grf_e2e_summary.json
 ```
 
 ```text
