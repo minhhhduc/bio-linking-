@@ -4,11 +4,10 @@
 COMMON_DIR/
 ├── data/
 │   ├── kb.csv
-|   └── {DATASET_NAME}/
-|       ├── {DATASET_NAME_BY_LANGUAGE_TRANSLATED}.json
-│       └── {TRANSLATE_NAME}/
-│           └── {ENCODER_NAME}/
-│               └── grf_kb.npz
+|   ├── {DATASET_NAME}/
+|   |    └── {DATASET_NAME_BY_LANGUAGE_TRANSLATED}.json
+│   └── {ENCODER_NAME}/
+│       └── grf_kb.npz
 ├── notebooks/
 |   └── {DATASET_NAME}/   
 |       ├── {ENCODER_NAME}/
