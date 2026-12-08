@@ -14,12 +14,14 @@ COMMON_DIR/
 |       |   └── {TRANSLATE_NAME}/
 |       │       ├── baseline/
 |       |       │   ├── ranking.ipynb
-|       │       │   └── reranking.ipynb
+|       |       |   └── {RERANKER_NAME}/
+|       │       │       └── reranking.ipynb
 |       │       ├── grf/
 |       |       |   └── {FEEDBACK_NAME}
 |       |       |       ├── feedback.ipynb
 |       │       │       ├── ranking.ipynb
-|       │       │       └── reranking.ipynb
+|       |       |       └── {RERANKER_NAME}/
+|       │       │           └── reranking.ipynb
 |       │       ├── {OTHER_METHOD}
 |       │       └── buid_kb.ipynb
 |       └── common/...
