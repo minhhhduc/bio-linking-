@@ -33,6 +33,25 @@ def dataset_label(dataset: str) -> str:
     return dataset
 
 
+def canonical_dataset(dataset: str) -> str:
+    if dataset.startswith("translated"):
+        return "test_fixed_verified_gold_revised_translated"
+    if dataset.startswith("original"):
+        return "test_fixed_verified_gold_revised"
+    if dataset == "vimedner_umls_test_v4":
+        return "vimedner_umls_test_v4_translated"
+    return dataset
+
+
+def dataset_label(dataset: str) -> str:
+    labels = {
+        "test_fixed_verified_gold_revised": "test_fixed_verified_gold_revised (bộ gốc)",
+        "test_fixed_verified_gold_revised_translated": "test_fixed_verified_gold_revised_translated (bộ dịch)",
+        "vimedner_umls_test_v4_translated": "vimedner_umls_test_v4_translated (ViMEDNER dịch)",
+    }
+    return labels.get(dataset, dataset)
+
+
 SCENARIO_ORDER = ("none_vector", "none_rrf", "def_vector", "def_rrf",
                   "syn_vector", "syn_rrf", "std_vector", "std_rrf",
                   "all_vector", "all_rrf")
@@ -78,7 +97,9 @@ def build_context(baseline: dict, grf: dict) -> dict:
     def dataset_of(name: str) -> str:
         base = baseline["encoders"].get(name)
         entry = grf["encoders"].get(name)
-        return (base or {}).get("dataset") or (entry or {}).get("dataset") or ""
+        return canonical_dataset(
+            (base or {}).get("dataset") or (entry or {}).get("dataset") or ""
+        )
 
     def points_for(names: list[str]) -> dict[str, list[dict]]:
         points: dict[str, list[dict]] = {}
@@ -152,8 +173,8 @@ def build_context(baseline: dict, grf: dict) -> dict:
         panels.append({
             "key": slug(name),
             "name": name,
-            "dataset": dataset_label((base or {}).get("dataset") or (entry or {}).get("dataset") or ""),
-            "dataset_key": slug((base or {}).get("dataset") or (entry or {}).get("dataset") or ""),
+            "dataset": dataset_label(dataset_of(name)),
+            "dataset_key": slug(dataset_of(name)),
             "baseline_rows": baseline_rows(base) if base else [],
             "grf_rows": grf_rows(entry) if entry else [],
             "scenarios": scenario_rows,
@@ -167,7 +188,7 @@ def build_context(baseline: dict, grf: dict) -> dict:
             continue
         b_e2e = next(iter(base["e2e"].values()))
         row = {
-            "name": name, "dataset": base.get("dataset", ""),
+            "name": name, "dataset": dataset_label(canonical_dataset(base.get("dataset", ""))),
             "retr": base["retrieval"].get("acc@1 %"),
             "e1": b_e2e.get("acc@1 %"), "e5": b_e2e.get("acc@5 %"),
         }
