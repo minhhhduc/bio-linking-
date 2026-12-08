@@ -154,14 +154,20 @@ function ensurePanel(panel) {
 
 // Index page: comparison charts, switched by stage x metric.
 const overviewSeg = document.querySelector('#panel-overview .seg');
+const overviewDatasetPicker = document.getElementById('overview-dataset-picker');
 function redrawOverview() {
   const button = overviewSeg && overviewSeg.querySelector('button.on');
   if (!button) return;
+  const dataset = overviewDatasetPicker?.value || 'all';
+  document.querySelectorAll('[data-overview-dataset]').forEach((figure) => {
+    figure.hidden = dataset !== 'all' && figure.dataset.overviewDataset !== dataset;
+  });
   const targets = [];
-  if (DATA.summary_group) {
+  if (dataset === 'all' && DATA.summary_group) {
     targets.push({ id: 'pts-all', encoders: DATA.encoders || [], points: DATA.summary_group.points });
   }
   for (const group of DATA.groups || []) {
+    if (dataset !== 'all' && group.key !== dataset) continue;
     targets.push({ id: `pts-${group.key}`, encoders: group.encoders, points: group.points });
   }
   for (const key of Array.from(charts.keys())) {
@@ -186,6 +192,7 @@ if (overviewSeg) {
   }
   redrawOverview();
 }
+if (overviewDatasetPicker) overviewDatasetPicker.addEventListener('change', redrawOverview);
 
 // Details page: one section per model, the picker switches between them.
 const datasetPicker = document.getElementById('dataset-picker');

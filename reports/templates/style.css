@@ -266,5 +266,6 @@ figure.chart[hidden] { display: none; }
 @media (max-width: 720px) { .picker { margin-left: 0; width: 100%; } .picker select { max-width: 100%; flex: 1; } }
 #panel-detail .picker { margin: 0 0 20px; }
 #panel-detail .picker select { max-width: min(560px, 100%); }
+#overview-dataset-picker-wrap { margin: 0 0 20px; }
 a { text-decoration: none; }
 .model-section[hidden] { display: none; }

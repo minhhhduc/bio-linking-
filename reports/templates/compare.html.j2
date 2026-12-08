@@ -2,18 +2,26 @@
 {% import "macros.html.j2" as m %}
 {% block content %}
 <section class="panel" id="panel-overview">
+  <label class="picker" id="overview-dataset-picker-wrap">Dataset
+    <select id="overview-dataset-picker">
+      <option value="all">Tất cả dataset</option>
+      {% for dataset in datasets %}
+      <option value="{{ dataset.value }}">{{ dataset.label }}</option>
+      {% endfor %}
+    </select>
+  </label>
   <div class="seg" role="group" aria-label="Chỉ số">
     <button class="on" data-stage="retrieval" data-metric="1">ranking acc@1</button>
     <button data-stage="retrieval" data-metric="5">ranking acc@5</button>
     <button data-stage="e2e" data-metric="1">reranking acc@1</button>
     <button data-stage="e2e" data-metric="5">reranking acc@5</button>
   </div>
-  <figure class="chart">
+  <figure class="chart" data-overview-dataset="all">
     <figcaption><strong>Tổng hợp mọi encoder.</strong></figcaption>
     <div class="canvas-wrap tall"><canvas id="pts-all" role="img" aria-label="Tổng hợp mọi encoder"></canvas></div>
   </figure>
   {% for g in groups %}
-  <figure class="chart">
+  <figure class="chart" data-overview-dataset="{{ g.key }}">
     <figcaption>{{ g.dataset }} — mọi kịch bản, mỗi encoder một đường.</figcaption>
     <div class="canvas-wrap tall"><canvas id="pts-{{ g.key }}" role="img" aria-label="{{ g.dataset }}"></canvas></div>
   </figure>
