@@ -575,6 +575,33 @@
           "failures": 0
         }
       }
+    },
+    "SapBERT-from-PubMedBERT-fulltext (ViMEDNER)": {
+      "dataset": "vimedner_umls_test_v4",
+      "retrieval": {
+        "none_vector": {"n": 3699, "acc@1 %": 55.47, "acc@5 %": 74.83},
+        "none_rrf": {"n": 3699, "acc@1 %": 55.47, "acc@5 %": 74.83},
+        "def_vector": {"n": 3699, "acc@1 %": 53.26, "acc@5 %": 69.21},
+        "def_rrf": {"n": 3699, "acc@1 %": 48.39, "acc@5 %": 69.26},
+        "syn_vector": {"n": 3699, "acc@1 %": 59.21, "acc@5 %": 79.94},
+        "syn_rrf": {"n": 3699, "acc@1 %": 58.15, "acc@5 %": 81.13},
+        "std_vector": {"n": 3699, "acc@1 %": 57.07, "acc@5 %": 77.21},
+        "std_rrf": {"n": 3699, "acc@1 %": 55.72, "acc@5 %": 77.80},
+        "all_vector": {"n": 3699, "acc@1 %": 57.34, "acc@5 %": 77.37},
+        "all_rrf": {"n": 3699, "acc@1 %": 57.12, "acc@5 %": 79.59}
+      },
+      "e2e": {
+        "grf_all_rrf_n5_k5": {"n": 3699, "acc@1 %": 61.10, "acc@5 %": 79.59},
+        "grf_all_vector_n5_k5": {"n": 3699, "acc@1 %": 61.99, "acc@5 %": 77.37},
+        "grf_def_rrf_n5_k5": {"n": 3699, "acc@1 %": 56.31, "acc@5 %": 69.26},
+        "grf_def_vector_n5_k5": {"n": 3699, "acc@1 %": 58.12, "acc@5 %": 69.21},
+        "grf_none_rrf_n5_k5": {"n": 3699, "acc@1 %": 60.72, "acc@5 %": 74.83},
+        "grf_none_vector_n5_k5": {"n": 3699, "acc@1 %": 60.72, "acc@5 %": 74.83},
+        "grf_std_rrf_n5_k5": {"n": 3699, "acc@1 %": 63.48, "acc@5 %": 77.80},
+        "grf_std_vector_n5_k5": {"n": 3699, "acc@1 %": 62.64, "acc@5 %": 77.21},
+        "grf_syn_rrf_n5_k5": {"n": 3699, "acc@1 %": 65.04, "acc@5 %": 81.13},
+        "grf_syn_vector_n5_k5": {"n": 3699, "acc@1 %": 65.04, "acc@5 %": 79.94}
+      }
     }
   }
 }
