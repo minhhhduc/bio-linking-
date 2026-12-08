@@ -3,15 +3,22 @@
 {% block title %}Chi tiết — Bio Linking{% endblock %}
 {% block content %}
 <section class="panel" id="panel-detail">
+  <label class="picker">Dataset
+    <select id="dataset-picker">
+      {% for dataset in datasets %}
+      <option value="{{ dataset.value }}">{{ dataset.label }}</option>
+      {% endfor %}
+    </select>
+  </label>
   <label class="picker">Model
     <select id="model-picker">
       {% for p in panels %}
-      <option value="{{ p.key }}">{{ p.name }}</option>
+      <option value="{{ p.key }}" data-dataset="{{ p.dataset_key }}">{{ p.name }}</option>
       {% endfor %}
     </select>
   </label>
   {% for p in panels %}
-  <div class="model-section" data-encoder="{{ p.key }}"{% if not loop.first %} hidden{% endif %}>
+  <div class="model-section" data-encoder="{{ p.key }}" data-dataset="{{ p.dataset_key }}"{% if not loop.first %} hidden{% endif %}>
     <h2>{{ p.name }}</h2>
     <span class="dataset">{{ p.dataset }}</span>
     <div class="seg" role="group" aria-label="Chỉ số">

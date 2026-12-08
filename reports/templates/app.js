@@ -188,8 +188,10 @@ if (overviewSeg) {
 }
 
 // Details page: one section per model, the picker switches between them.
+const datasetPicker = document.getElementById('dataset-picker');
 const picker = document.getElementById('model-picker');
 const sections = Array.from(document.querySelectorAll('.model-section'));
+const modelOptions = picker ? Array.from(picker.options) : [];
 
 function drawSection(section, stage, metric) {
   if (!section) return;
@@ -213,6 +215,16 @@ function showSection(key) {
   if (history.replaceState) history.replaceState(null, '', '#' + key);
 }
 
+function syncModelPicker(dataset, preferred) {
+  if (!picker) return null;
+  const options = modelOptions.filter((option) => option.dataset.dataset === dataset);
+  picker.replaceChildren(...options.map((option) => option.cloneNode(true)));
+  const key = options.some((option) => option.value === preferred)
+    ? preferred : options[0]?.value;
+  if (key) picker.value = key;
+  return key;
+}
+
 for (const seg of document.querySelectorAll('.model-section .seg')) {
   const section = seg.closest('.model-section');
   for (const button of seg.querySelectorAll('button')) {
@@ -232,9 +244,18 @@ for (const seg of document.querySelectorAll('.model-section .seg')) {
 if (picker) picker.addEventListener('change', () => showSection(picker.value));
 if (sections.length) {
   const wanted = decodeURIComponent(location.hash.slice(1));
-  const known = sections.some((section) => section.dataset.encoder === wanted);
-  if (known && picker) picker.value = wanted;
-  showSection(picker ? picker.value : sections[0].dataset.encoder);
+  const wantedSection = sections.find((section) => section.dataset.encoder === wanted);
+  const dataset = wantedSection?.dataset.dataset || datasetPicker?.value || sections[0].dataset.dataset;
+  if (datasetPicker) datasetPicker.value = dataset;
+  const key = syncModelPicker(dataset, wantedSection?.dataset.encoder);
+  showSection(key || sections[0].dataset.encoder);
+}
+
+if (datasetPicker) {
+  datasetPicker.addEventListener('change', () => {
+    const key = syncModelPicker(datasetPicker.value, null);
+    showSection(key);
+  });
 }
 
 // Redraw on colour-scheme change.

@@ -117,6 +117,10 @@ def build_context(baseline: dict, grf: dict) -> dict:
         }
         for dataset, names in groups.items()
     ]
+    datasets = [
+        {"value": slug(dataset), "label": dataset_label(dataset)}
+        for dataset in groups
+    ]
     summary_group = {"encoders": encoders, "points": points_for(encoders)}
     panels = []
     for name in encoders:
@@ -149,6 +153,7 @@ def build_context(baseline: dict, grf: dict) -> dict:
             "key": slug(name),
             "name": name,
             "dataset": dataset_label((base or {}).get("dataset") or (entry or {}).get("dataset") or ""),
+            "dataset_key": slug((base or {}).get("dataset") or (entry or {}).get("dataset") or ""),
             "baseline_rows": baseline_rows(base) if base else [],
             "grf_rows": grf_rows(entry) if entry else [],
             "scenarios": scenario_rows,
@@ -180,6 +185,7 @@ def build_context(baseline: dict, grf: dict) -> dict:
         "stages": [{"key": "retrieval", "label": "ranking"},
                    {"key": "e2e", "label": "reranking"}],
         "groups": group_data,
+        "datasets": datasets,
         "summary_group": summary_group,
         "panels": panels,
         "tabs": [{"key": slug(name), "name": name} for name in encoders],
